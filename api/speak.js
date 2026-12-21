@@ -4,6 +4,8 @@
  * (gemini-2.5-flash-preview-tts) and wraps the 24kHz 16-bit PCM output in a standard WAV header.
  */
 
+import { getCleanApiKey } from '../engine/gemini.js';
+
 const TTS_MODEL = 'gemini-2.5-flash-preview-tts';
 const DEFAULT_VOICE = 'Despina';
 const ALLOWED_VOICES = new Set([
@@ -92,7 +94,7 @@ export default async function handler(req, res) {
 
   const text = rawText.slice(0, 650);
   const voice = ALLOWED_VOICES.has(body?.voice) ? body.voice : DEFAULT_VOICE;
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = getCleanApiKey();
 
   if (!apiKey) {
     sendJson(res, 503, {
