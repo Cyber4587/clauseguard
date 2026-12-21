@@ -274,7 +274,16 @@ function jumpToClause(clauseId) {
   if (target) {
     const top = Math.max(0, target.offsetTop - docBody.clientHeight / 3);
     docBody.scrollTo({ top, behavior: 'smooth' });
+    if (window.innerWidth <= 1040) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   }
+}
+
+function scrollPaneSmooth(container, ratio) {
+  if (!container) return;
+  const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+  container.scrollTo({ top: Math.round(maxScroll * ratio), behavior: 'smooth' });
 }
 
 // --- Right Pane ---
@@ -820,8 +829,8 @@ function setTab(key) {
 async function runAutopilotTour() {
   stopTour(false);
   narratorStrip.hidden = false;
-  narratorBadge.textContent = 'TOUR 1/4';
-  narratorText.textContent = 'Scanning the Student Apartment Lease with 12 deterministic statutory rules + live Gemini AI...';
+  narratorBadge.textContent = 'TOUR 1/5';
+  narratorText.textContent = 'Scanning the Student Apartment Lease with 12 statutory rules + live Gemini AI...';
   state.selectedId = 'student-lease';
   renderPresetStrip();
   setTab('traps');
@@ -829,31 +838,63 @@ async function runAutopilotTour() {
   await runAudit({ contractId: 'student-lease' });
   if (!state.audit) return;
 
-  narratorBadge.textContent = 'TOUR 2/4';
-  narratorText.textContent = 'Caught 5 hidden traps! Jumping straight to [C2] Silent Auto-Renewal & switching to the 60fps What-If Simulator...';
-  jumpToClause(state.audit.findings[0]?.clauseId || 'C2');
+  // Step 2: Smoothly glide down through flagged clauses C2 -> C4 -> C6
+  narratorBadge.textContent = 'TOUR 2/5';
+  narratorText.textContent = 'Caught 5 hidden traps ($16,050+ risk)! Auto-scrolling through each flagged clause & redline diff...';
+  jumpToClause('C2');
+  scrollPaneSmooth(rightBody, 0);
 
   tourTimers.push(
     setTimeout(() => {
-      setTab('simulator');
-      state.simParams.lateDays = 10;
-      renderScorecard();
-      renderRightPane();
-      narratorBadge.textContent = 'TOUR 3/4';
-      narratorText.textContent = 'What-If Simulator: a 10-day late payment + missed 90-day notice spikes hidden exposure live at 60fps!';
-    }, 2800)
+      jumpToClause('C4');
+      scrollPaneSmooth(rightBody, 0.55);
+    }, 1800)
   );
 
   tourTimers.push(
     setTimeout(() => {
-      setTab('traps');
-      state.audit.findings.slice(0, 3).forEach((f) => state.acceptedIds.add(f.id));
+      jumpToClause('C6');
+      scrollPaneSmooth(rightBody, 1);
+    }, 3400)
+  );
+
+  // Step 3: Smoothly scroll back to top & show 60fps What-If Simulator
+  tourTimers.push(
+    setTimeout(() => {
+      jumpToClause('C2');
+      setTab('simulator');
+      state.simParams.lateDays = 10;
+      renderScorecard();
+      renderRightPane();
+      scrollPaneSmooth(rightBody, 0.45);
+      narratorBadge.textContent = 'TOUR 3/5';
+      narratorText.textContent = 'What-If Simulator: 10 late days + missed 90-day notice recalculates every hidden dollar at 60fps!';
+    }, 5200)
+  );
+
+  // Step 4: Live AI Negotiation Sparring concession!
+  tourTimers.push(
+    setTimeout(() => {
+      setTab('sparring');
+      narratorBadge.textContent = 'TOUR 4/5';
+      narratorText.textContent = 'Live Negotiation Sparring: citing statutory law against the AI Landlord to force a real concession...';
+      sendSparringMove(
+        'Under CA Bus. & Prof. Code 17602, Clause C2 90-day certified mail auto-renewal is non-standard. Attach a 1-page addendum for 14-day email notice and I will sign today.'
+      );
+    }, 8400)
+  );
+
+  // Step 5: Auto-fix remaining traps & scroll back to top scorecard
+  tourTimers.push(
+    setTimeout(() => {
+      state.audit.findings.forEach((f) => state.acceptedIds.add(f.id));
       renderScorecard();
       renderDocumentPane();
-      renderRightPane();
-      narratorBadge.textContent = 'TOUR 4/4';
-      narratorText.textContent = 'Accepted 3 fair redlines! Watch the Fairness Score jump, Exposure drop, and inline red/green diffs update live.';
-    }, 6200)
+      scrollPaneSmooth(docBody, 0);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      narratorBadge.textContent = 'TOUR COMPLETE';
+      narratorText.textContent = 'All traps fixed (100/100 FAIR · $0 exposure)! Click 🖨️ Print Addendum or try Scan Paper Camera!';
+    }, 13000)
   );
 }
 
@@ -960,8 +1001,14 @@ rightBody.addEventListener('click', (e) => {
 docBody.addEventListener('click', (e) => {
   const blk = e.target.closest('.clause-block[data-clause-id]');
   if (!blk) return;
-  state.selectedClauseId = blk.dataset.clauseId;
+  const cid = blk.dataset.clauseId;
+  state.selectedClauseId = cid;
   renderDocumentPane();
+  const matchCard = rightBody.querySelector(`.trap-card [data-jump="${cid}"]`)?.closest('.trap-card');
+  if (matchCard) {
+    const top = Math.max(0, matchCard.offsetTop - rightBody.clientHeight / 3);
+    rightBody.scrollTo({ top, behavior: 'smooth' });
+  }
 });
 
 auditBtn.addEventListener('click', () => {
