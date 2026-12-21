@@ -59,12 +59,18 @@
       </div>
     </section>
 
-    <!-- 2027 Universal Smart Drop & Live Terms URL Scanner -->
-    <section class="smart-drop-bar" id="smartDropZone" aria-label="Drop any contract file or scan a live Terms URL">
-      <button type="button" id="uploadPhotoBtn" class="drop-trigger">
-        <strong>Drop or Upload Any Contract</strong>
-        <span>.PDF · .TXT · .MD · Phone Photo</span>
-      </button>
+    <!-- 2027 Universal Smart Drop, Live Paper Camera & Terms URL Scanner -->
+    <section class="smart-drop-bar" id="smartDropZone" aria-label="Scan printed paper contract, drop any file, or scan a live Terms URL">
+      <div class="drop-btn-group">
+        <button type="button" id="openCameraBtn" class="drop-trigger camera-trigger" title="Point your phone or webcam at printed paper pages (supports multi-page capture)">
+          <strong>📷 Scan Paper Camera</strong>
+          <span>Multi-Page</span>
+        </button>
+        <button type="button" id="uploadPhotoBtn" class="drop-trigger">
+          <strong>Upload / Drop File</strong>
+          <span>.PDF · .TXT · Photo</span>
+        </button>
+      </div>
       <div class="url-scan-group">
         <input type="url" id="termsUrlInput" class="url-input" placeholder="Paste any Terms / Privacy URL (e.g. https://example.com/terms)..." />
         <button type="button" id="scanTermsBtn" class="mini-btn" style="border-color:var(--accent-border);color:var(--accent);">Scan Live URL</button>
@@ -158,6 +164,38 @@
       <div class="drawer-content" id="inspectorContent"></div>
     </div>
   </aside>
+
+  <!-- Live Multi-Page Paper Camera Scanner Modal -->
+  <div class="modal" id="cameraModal" aria-hidden="true" role="dialog" aria-label="Multi-Page Paper Contract Scanner">
+    <div class="modal-backdrop" id="closeCameraBackdrop"></div>
+    <div class="modal-card">
+      <div class="drawer-header">
+        <div>
+          <span class="eyebrow">HARD-COPY PAPER SCANNER · UP TO 4 PAGES</span>
+          <h2>Scan Printed Contract</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeCameraBtn" aria-label="Close camera scanner">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="camera-stage" id="cameraStage">
+          <video id="cameraVideo" autoplay playsinline muted></video>
+          <div class="camera-fallback" id="cameraFallback" hidden>
+            <p>Live webcam unavailable or permission denied — you can still snap or select multiple printed paper photos directly from your phone camera or files.</p>
+          </div>
+        </div>
+        <input type="file" id="multiPageFileInput" accept="image/*" capture="environment" multiple hidden />
+        <div class="camera-controls">
+          <button type="button" id="snapPageBtn" class="primary-btn">Snap Paper Page</button>
+          <button type="button" id="pickPaperPhotosBtn" class="ghost-btn">Add Photos from Phone / Files</button>
+          <button type="button" id="auditPagesBtn" class="ghost-btn auto-fix-btn" disabled>Audit 0 Pages</button>
+        </div>
+        <div class="page-thumbs" id="pageThumbs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Print-Only Formal 1-Page Paper Addendum -->
+  <section id="printAddendumSheet" class="print-only" aria-hidden="true"></section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

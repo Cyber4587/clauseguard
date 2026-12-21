@@ -25,6 +25,7 @@ export async function callGeminiStructured({
   systemInstruction,
   userPrompt,
   imageBase64 = null,
+  imagesBase64 = null,
   mimeType = 'image/jpeg',
   responseSchema,
   timeoutMs = 9500,
@@ -41,11 +42,19 @@ export async function callGeminiStructured({
   let lastError = 'Unknown Gemini error';
 
   const parts = [{ text: userPrompt }];
-  if (imageBase64) {
+  const imageList = Array.isArray(imagesBase64) && imagesBase64.length > 0
+    ? imagesBase64.slice(0, 4)
+    : imageBase64
+    ? [imageBase64]
+    : [];
+
+  for (const img of imageList) {
+    if (typeof img !== 'string' || !img.trim()) continue;
+    const matchMime = img.match(/^data:([^;]+);base64,/);
     parts.push({
       inlineData: {
-        mimeType: mimeType || 'image/jpeg',
-        data: imageBase64.replace(/^data:[^;]+;base64,/, '')
+        mimeType: matchMime ? matchMime[1] : mimeType || 'image/jpeg',
+        data: img.replace(/^data:[^;]+;base64,/, '')
       }
     });
   }

@@ -74,6 +74,7 @@ export default async function handler(req, res) {
       baseValueUsd: Number.isFinite(Number(body.baseValueUsd)) ? Number(body.baseValueUsd) : undefined,
       customText: typeof body.customText === 'string' ? body.customText.slice(0, 45000) : undefined,
       imageBase64: typeof body.imageBase64 === 'string' ? body.imageBase64 : undefined,
+      imagesBase64: Array.isArray(body.imagesBase64) ? body.imagesBase64.filter((s) => typeof s === 'string').slice(0, 4) : undefined,
       mimeType: typeof body.mimeType === 'string' ? body.mimeType.slice(0, 40) : undefined,
       jurisdiction: typeof body.jurisdiction === 'string' ? body.jurisdiction.trim().slice(0, 20) : 'global',
       demoMode: body.demoMode === true

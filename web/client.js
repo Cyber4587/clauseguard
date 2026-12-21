@@ -327,9 +327,11 @@ function renderRightActions() {
     return;
   }
   rightActions.innerHTML = `
-    <button type="button" class="mini-btn" id="dlCleanBtn" title="Download clean contract text with your accepted fair rewrites applied">Safe Contract .txt</button>
+    <button type="button" class="mini-btn" id="printAddendumBtn" title="Print a formal 1-page paper addendum with signature lines">🖨️ Print Addendum</button>
+    <button type="button" class="mini-btn" id="dlCleanBtn" title="Download clean contract text with your accepted fair rewrites applied">Safe .txt</button>
     <button type="button" class="mini-btn" id="dlPacketBtn">Redline .md</button>
   `;
+  document.getElementById('printAddendumBtn')?.addEventListener('click', printPaperAddendum);
   document.getElementById('dlCleanBtn')?.addEventListener('click', () => {
     downloadFile(`${state.audit.contractId}-safe-contract.txt`, buildCleanContractText());
     showToast('Downloaded clean redlined contract (.txt)');
@@ -338,6 +340,42 @@ function renderRightActions() {
     downloadFile(`${state.audit.contractId}-redline-packet.md`, buildRedlineMarkdown());
     showToast('Downloaded Redline Packet (.md)');
   });
+}
+
+function printPaperAddendum() {
+  const a = state.audit;
+  if (!a) return;
+  const targets =
+    state.acceptedIds.size > 0
+      ? a.findings.filter((f) => state.acceptedIds.has(f.id))
+      : a.findings;
+  const sheet = document.getElementById('printAddendumSheet');
+  if (!sheet) return;
+  sheet.innerHTML = `
+    <h1>CONTRACT AMENDMENT &amp; FAIR REDLINE ADDENDUM</h1>
+    <div class="p-meta">
+      <strong>Original Agreement:</strong> ${escapeHtml(a.title)} &nbsp;|&nbsp;
+      <strong>Counterparty:</strong> ${escapeHtml(a.counterparty)} &nbsp;|&nbsp;
+      <strong>Date:</strong> ${new Date().toLocaleDateString()} &nbsp;|&nbsp;
+      <strong>Law Lens:</strong> ${escapeHtml(a.jurisdictionLabel || 'Global Standard')}
+    </div>
+    <p>Both parties mutually agree that the following amended clauses supersede and replace any conflicting terms in the underlying printed or digital agreement:</p>
+    ${targets
+      .map(
+        (f, i) => `
+      <div class="p-clause">
+        <strong>Amendment ${i + 1} — Replacing Clause ${escapeHtml(f.clauseId)} (${escapeHtml(f.title)}):</strong><br/>
+        ${escapeHtml(f.fairRewrite)}
+      </div>
+    `
+      )
+      .join('')}
+    <div class="p-sigs">
+      <div class="p-sig-line"><strong>Signer / Tenant / Contractor Signature &amp; Date</strong></div>
+      <div class="p-sig-line"><strong>${escapeHtml(a.counterparty)} Authorized Signature &amp; Date</strong></div>
+    </div>
+  `;
+  window.print();
 }
 
 function renderRightPane() {
@@ -897,6 +935,116 @@ document.querySelectorAll('[data-close-drawer]').forEach((el) => {
   });
 });
 
+// --- Live Multi-Page Paper Camera Scanner ---
+const cameraModal = document.getElementById('cameraModal');
+const openCameraBtn = document.getElementById('openCameraBtn');
+const closeCameraBtn = document.getElementById('closeCameraBtn');
+const closeCameraBackdrop = document.getElementById('closeCameraBackdrop');
+const cameraVideo = document.getElementById('cameraVideo');
+const cameraFallback = document.getElementById('cameraFallback');
+const snapPageBtn = document.getElementById('snapPageBtn');
+const pickPaperPhotosBtn = document.getElementById('pickPaperPhotosBtn');
+const multiPageFileInput = document.getElementById('multiPageFileInput');
+const auditPagesBtn = document.getElementById('auditPagesBtn');
+const pageThumbs = document.getElementById('pageThumbs');
+
+let activeStream = null;
+let capturedPages = [];
+
+function stopCameraStream() {
+  if (activeStream) {
+    activeStream.getTracks().forEach((t) => t.stop());
+    activeStream = null;
+  }
+  if (cameraVideo) cameraVideo.srcObject = null;
+}
+
+function renderCapturedPages() {
+  pageThumbs.innerHTML = capturedPages
+    .map((src, i) => `<div class="page-thumb"><img src="${src}" alt="Page ${i + 1}" /><span>Page ${i + 1}</span></div>`)
+    .join('');
+  auditPagesBtn.disabled = capturedPages.length === 0;
+  auditPagesBtn.textContent = `Audit ${capturedPages.length} Page${capturedPages.length === 1 ? '' : 's'}`;
+}
+
+function closeCameraModal() {
+  stopCameraStream();
+  cameraModal?.classList.remove('open');
+  cameraModal?.setAttribute('aria-hidden', 'true');
+}
+
+async function openCameraModal() {
+  capturedPages = [];
+  renderCapturedPages();
+  cameraModal?.classList.add('open');
+  cameraModal?.setAttribute('aria-hidden', 'false');
+  cameraFallback.hidden = true;
+  cameraVideo.hidden = false;
+  snapPageBtn.disabled = false;
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    cameraVideo.hidden = true;
+    cameraFallback.hidden = false;
+    snapPageBtn.disabled = true;
+    return;
+  }
+  try {
+    activeStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
+      audio: false
+    });
+    cameraVideo.srcObject = activeStream;
+  } catch {
+    cameraVideo.hidden = true;
+    cameraFallback.hidden = false;
+    snapPageBtn.disabled = true;
+  }
+}
+
+openCameraBtn?.addEventListener('click', openCameraModal);
+closeCameraBtn?.addEventListener('click', closeCameraModal);
+closeCameraBackdrop?.addEventListener('click', closeCameraModal);
+
+snapPageBtn?.addEventListener('click', () => {
+  if (!activeStream || !cameraVideo.videoWidth) return;
+  if (capturedPages.length >= 4) {
+    showToast('Maximum 4 pages per scan reached — click Audit Pages');
+    return;
+  }
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(1, 1280 / Math.max(cameraVideo.videoWidth, cameraVideo.videoHeight));
+  canvas.width = Math.round(cameraVideo.videoWidth * scale);
+  canvas.height = Math.round(cameraVideo.videoHeight * scale);
+  canvas.getContext('2d').drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
+  capturedPages.push(canvas.toDataURL('image/jpeg', 0.8));
+  renderCapturedPages();
+  showToast(`Captured Page ${capturedPages.length}`);
+});
+
+pickPaperPhotosBtn?.addEventListener('click', () => multiPageFileInput?.click());
+multiPageFileInput?.addEventListener('change', async () => {
+  const files = Array.from(multiPageFileInput.files || []).slice(0, 4 - capturedPages.length);
+  for (const f of files) {
+    try {
+      capturedPages.push(await compressImageToBase64(f));
+    } catch {}
+  }
+  renderCapturedPages();
+  multiPageFileInput.value = '';
+});
+
+auditPagesBtn?.addEventListener('click', async () => {
+  if (capturedPages.length === 0) return;
+  const pages = [...capturedPages];
+  closeCameraModal();
+  showToast(`Stitching & auditing ${pages.length} printed paper page(s) via Gemini Vision...`);
+  await runAudit({
+    imagesBase64: pages,
+    mimeType: 'image/jpeg',
+    title: `Scanned Paper Contract (${pages.length} page${pages.length > 1 ? 's' : ''})`
+  });
+});
+
 window.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'i') {
     e.preventDefault();
@@ -904,6 +1052,7 @@ window.addEventListener('keydown', (e) => {
     inspectorDrawer.classList.add('open');
   } else if (e.key === 'Escape') {
     inspectorDrawer.classList.remove('open');
+    closeCameraModal();
   }
 });
 

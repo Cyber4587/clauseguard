@@ -113,20 +113,23 @@ export async function auditContract(input = {}) {
   let llmMs = 0;
   let usedVision = false;
 
-  // Step 1: Multimodal Vision / PDF OCR if user uploaded a photo, screenshot, or PDF
-  if (!contractText && input.imageBase64) {
+  // Step 1: Multimodal Vision / Multi-Page Paper / PDF OCR
+  const hasImages = Boolean(input.imageBase64 || (Array.isArray(input.imagesBase64) && input.imagesBase64.length > 0));
+  if (!contractText && hasImages) {
     usedVision = true;
+    const pageCount = Array.isArray(input.imagesBase64) && input.imagesBase64.length > 0 ? input.imagesBase64.length : 1;
     const isPdf = String(input.mimeType || '').includes('pdf');
     const ocrRes = demoMode
       ? { ok: false }
       : await callGeminiStructured({
           systemInstruction:
-            'You are a legal OCR specialist. Accurately transcribe every clause from the uploaded contract document or image separated by blank lines (preserving clause numbers like 1., 2., 3.).',
-          userPrompt: `Extract the complete contract text from this ${isPdf ? 'PDF document' : 'image'}, plus title, counterparty, and estimated base dollar value.`,
-          imageBase64: input.imageBase64,
+            'You are a legal OCR specialist. Accurately transcribe every clause in order across all uploaded paper pages or document images, separated by blank lines (preserving clause numbers like 1., 2., 3.).',
+          userPrompt: `Extract and stitch the complete contract text from ${pageCount > 1 ? `these ${pageCount} photographed paper pages` : isPdf ? 'this PDF document' : 'this photographed contract page'}, plus title, counterparty, and estimated base dollar value.`,
+          imageBase64: input.imageBase64 || null,
+          imagesBase64: Array.isArray(input.imagesBase64) ? input.imagesBase64 : null,
           mimeType: input.mimeType || 'image/jpeg',
           responseSchema: OCR_SCHEMA,
-          timeoutMs: 12000
+          timeoutMs: 13000
         });
 
     if (ocrRes.ok && ocrRes.data?.extractedText) {
