@@ -1247,7 +1247,16 @@ if (smartDropZone) {
   });
 }
 
-// --- Live Terms / Policy URL Scanner ---
+// --- Live Terms / Policy URL Scanner (Auto-Scans Instantly on Paste) ---
+termsUrlInput?.addEventListener('paste', () => {
+  setTimeout(() => {
+    const val = termsUrlInput.value.trim();
+    if (/^https?:\/\/\S+\.\S+/i.test(val) && !scanTermsBtn.disabled) {
+      scanTermsBtn.click();
+    }
+  }, 320);
+});
+
 scanTermsBtn?.addEventListener('click', async () => {
   const url = termsUrlInput?.value?.trim();
   if (!url) {
@@ -1508,14 +1517,17 @@ document.querySelectorAll('[data-close-drawer]').forEach((el) => {
   });
 });
 
-// --- Live Multi-Page Paper Camera Scanner ---
+// --- Live Multi-Page Paper Camera Scanner (Hands-Free Auto-Snap + Instant Gallery Auto-Audit) ---
 const cameraModal = document.getElementById('cameraModal');
 const openCameraBtn = document.getElementById('openCameraBtn');
 const closeCameraBtn = document.getElementById('closeCameraBtn');
 const closeCameraBackdrop = document.getElementById('closeCameraBackdrop');
 const cameraVideo = document.getElementById('cameraVideo');
+const cameraGuide = document.getElementById('cameraGuide');
+const cameraCountdownPill = document.getElementById('cameraCountdownPill');
 const cameraFallback = document.getElementById('cameraFallback');
 const snapPageBtn = document.getElementById('snapPageBtn');
+const toggleAutoSnapBtn = document.getElementById('toggleAutoSnapBtn');
 const pickPaperPhotosBtn = document.getElementById('pickPaperPhotosBtn');
 const multiPageFileInput = document.getElementById('multiPageFileInput');
 const auditPagesBtn = document.getElementById('auditPagesBtn');
@@ -1523,13 +1535,24 @@ const pageThumbs = document.getElementById('pageThumbs');
 
 let activeStream = null;
 let capturedPages = [];
+let autoSnapEnabled = true;
+let autoSnapTimer = null;
+
+function clearAutoSnapTimer() {
+  if (autoSnapTimer) {
+    clearInterval(autoSnapTimer);
+    autoSnapTimer = null;
+  }
+}
 
 function stopCameraStream() {
+  clearAutoSnapTimer();
   if (activeStream) {
     activeStream.getTracks().forEach((t) => t.stop());
     activeStream = null;
   }
   if (cameraVideo) cameraVideo.srcObject = null;
+  if (cameraGuide) cameraGuide.hidden = true;
 }
 
 function renderCapturedPages() {
@@ -1546,6 +1569,51 @@ function closeCameraModal() {
   cameraModal?.setAttribute('aria-hidden', 'true');
 }
 
+async function auditCapturedPagesNow() {
+  if (capturedPages.length === 0) return;
+  const pages = [...capturedPages];
+  closeCameraModal();
+  await runAudit({
+    imagesBase64: pages,
+    mimeType: 'image/jpeg',
+    title: `Scanned Paper Contract (${pages.length} page${pages.length > 1 ? 's' : ''})`
+  });
+}
+
+function captureCurrentVideoFrame() {
+  if (!activeStream || !cameraVideo.videoWidth) return false;
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(1, 1280 / Math.max(cameraVideo.videoWidth, cameraVideo.videoHeight));
+  canvas.width = Math.round(cameraVideo.videoWidth * scale);
+  canvas.height = Math.round(cameraVideo.videoHeight * scale);
+  canvas.getContext('2d').drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
+  capturedPages.push(canvas.toDataURL('image/jpeg', 0.82));
+  renderCapturedPages();
+  return true;
+}
+
+function startAutoSnapCountdown() {
+  clearAutoSnapTimer();
+  if (!autoSnapEnabled || !activeStream) {
+    if (cameraCountdownPill) cameraCountdownPill.textContent = 'MANUAL MODE — TAP SNAP & AUDIT';
+    return;
+  }
+  let secs = 3;
+  if (cameraCountdownPill) cameraCountdownPill.textContent = `HOLD PAPER STEADY — AUTO-SCAN IN ${secs}s`;
+  autoSnapTimer = setInterval(async () => {
+    secs -= 1;
+    if (secs > 0) {
+      if (cameraCountdownPill) cameraCountdownPill.textContent = `HOLD PAPER STEADY — AUTO-SCAN IN ${secs}s`;
+      return;
+    }
+    clearAutoSnapTimer();
+    if (cameraCountdownPill) cameraCountdownPill.textContent = 'CAPTURED! LAUNCHING AI X-RAY...';
+    if (captureCurrentVideoFrame()) {
+      await auditCapturedPagesNow();
+    }
+  }, 1000);
+}
+
 async function openCameraModal() {
   capturedPages = [];
   renderCapturedPages();
@@ -1553,6 +1621,7 @@ async function openCameraModal() {
   cameraModal?.setAttribute('aria-hidden', 'false');
   cameraFallback.hidden = true;
   cameraVideo.hidden = false;
+  if (cameraGuide) cameraGuide.hidden = true;
   snapPageBtn.disabled = false;
 
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -1567,6 +1636,9 @@ async function openCameraModal() {
       audio: false
     });
     cameraVideo.srcObject = activeStream;
+    if (cameraGuide) cameraGuide.hidden = false;
+    cameraVideo.onloadedmetadata = () => startAutoSnapCountdown();
+    if (cameraVideo.readyState >= 1) startAutoSnapCountdown();
   } catch {
     cameraVideo.hidden = true;
     cameraFallback.hidden = false;
@@ -1578,23 +1650,39 @@ openCameraBtn?.addEventListener('click', openCameraModal);
 closeCameraBtn?.addEventListener('click', closeCameraModal);
 closeCameraBackdrop?.addEventListener('click', closeCameraModal);
 
-snapPageBtn?.addEventListener('click', () => {
-  if (!activeStream || !cameraVideo.videoWidth) return;
-  if (capturedPages.length >= 4) {
-    showToast('Maximum 4 pages per scan reached — click Audit Pages');
-    return;
+toggleAutoSnapBtn?.addEventListener('click', () => {
+  autoSnapEnabled = !autoSnapEnabled;
+  toggleAutoSnapBtn.classList.toggle('is-on', autoSnapEnabled);
+  toggleAutoSnapBtn.classList.toggle('is-off', !autoSnapEnabled);
+  toggleAutoSnapBtn.textContent = autoSnapEnabled ? 'Auto-Snap: ON' : 'Auto-Snap: OFF';
+  if (autoSnapEnabled) {
+    startAutoSnapCountdown();
+  } else {
+    clearAutoSnapTimer();
+    if (cameraCountdownPill) cameraCountdownPill.textContent = 'MANUAL MULTI-PAGE MODE — SNAP UP TO 4 PAGES';
   }
-  const canvas = document.createElement('canvas');
-  const scale = Math.min(1, 1280 / Math.max(cameraVideo.videoWidth, cameraVideo.videoHeight));
-  canvas.width = Math.round(cameraVideo.videoWidth * scale);
-  canvas.height = Math.round(cameraVideo.videoHeight * scale);
-  canvas.getContext('2d').drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
-  capturedPages.push(canvas.toDataURL('image/jpeg', 0.8));
-  renderCapturedPages();
-  showToast(`Captured Page ${capturedPages.length}`);
 });
 
-pickPaperPhotosBtn?.addEventListener('click', () => multiPageFileInput?.click());
+snapPageBtn?.addEventListener('click', async () => {
+  clearAutoSnapTimer();
+  if (!activeStream || !cameraVideo.videoWidth) return;
+  if (capturedPages.length >= 4) {
+    await auditCapturedPagesNow();
+    return;
+  }
+  if (captureCurrentVideoFrame()) {
+    if (autoSnapEnabled) {
+      await auditCapturedPagesNow();
+    } else {
+      showToast(`Captured Page ${capturedPages.length} — snap another or click Audit`);
+    }
+  }
+});
+
+pickPaperPhotosBtn?.addEventListener('click', () => {
+  clearAutoSnapTimer();
+  multiPageFileInput?.click();
+});
 multiPageFileInput?.addEventListener('change', async () => {
   const files = Array.from(multiPageFileInput.files || []).slice(0, 4 - capturedPages.length);
   for (const f of files) {
@@ -1604,18 +1692,50 @@ multiPageFileInput?.addEventListener('change', async () => {
   }
   renderCapturedPages();
   multiPageFileInput.value = '';
+  if (capturedPages.length > 0) {
+    await auditCapturedPagesNow();
+  }
 });
 
-auditPagesBtn?.addEventListener('click', async () => {
-  if (capturedPages.length === 0) return;
-  const pages = [...capturedPages];
-  closeCameraModal();
-  showToast(`Stitching & auditing ${pages.length} printed paper page(s) via Gemini Vision...`);
-  await runAudit({
-    imagesBase64: pages,
-    mimeType: 'image/jpeg',
-    title: `Scanned Paper Contract (${pages.length} page${pages.length > 1 ? 's' : ''})`
-  });
+auditPagesBtn?.addEventListener('click', auditCapturedPagesNow);
+
+// --- Zero-Click Global Paste Anywhere (Image, URL, or Contract Text Auto-Scan) ---
+window.addEventListener('paste', async (e) => {
+  const tag = (document.activeElement?.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || document.activeElement?.isContentEditable) return;
+
+  const items = Array.from(e.clipboardData?.items || []);
+  const imgItem = items.find((it) => it.type.startsWith('image/'));
+  if (imgItem) {
+    e.preventDefault();
+    const file = imgItem.getAsFile();
+    if (file) await handleUploadedFile(file);
+    return;
+  }
+
+  const pastedText = (e.clipboardData?.getData('text/plain') || '').trim();
+  if (!pastedText) return;
+  if (/^https?:\/\/\S+\.\S+/i.test(pastedText)) {
+    e.preventDefault();
+    if (termsUrlInput) termsUrlInput.value = pastedText;
+    scanTermsBtn?.click();
+  } else if (pastedText.length >= 60) {
+    e.preventDefault();
+    state.selectedId = 'custom';
+    state.custom = {
+      title: 'Pasted Contract Draft',
+      counterparty: 'Clipboard Paste',
+      baseValueUsd: 1500,
+      text: pastedText.slice(0, 14000)
+    };
+    renderPresetStrip();
+    await runAudit({
+      title: state.custom.title,
+      counterparty: state.custom.counterparty,
+      baseValueUsd: 1500,
+      customText: state.custom.text
+    });
+  }
 });
 
 window.addEventListener('keydown', (e) => {

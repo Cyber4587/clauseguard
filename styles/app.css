@@ -1602,6 +1602,38 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   .scan-result-actions { width: 100%; }
 }
 
+.camera-guide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+}
+.camera-guide-frame {
+  position: absolute;
+  inset: 18px;
+  border: 2px dashed rgba(56, 189, 248, 0.72);
+  border-radius: 12px;
+  box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.16);
+}
+.camera-countdown-pill {
+  position: relative;
+  z-index: 2;
+  padding: 5px 14px;
+  border-radius: 99px;
+  background: rgba(6, 12, 24, 0.86);
+  border: 1px solid rgba(52, 211, 153, 0.65);
+  color: #6ee7b7;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
 .automove-btn.is-on {
   border-color: rgba(16, 185, 129, 0.52);
   background: rgba(16, 185, 129, 0.12);

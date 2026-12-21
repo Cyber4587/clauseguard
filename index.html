@@ -229,14 +229,19 @@
       <div class="modal-body">
         <div class="camera-stage" id="cameraStage">
           <video id="cameraVideo" autoplay playsinline muted></video>
+          <div class="camera-guide" id="cameraGuide" hidden>
+            <div class="camera-guide-frame"></div>
+            <div class="camera-countdown-pill" id="cameraCountdownPill">HOLD PAPER STEADY — AUTO-SCAN IN 3s</div>
+          </div>
           <div class="camera-fallback" id="cameraFallback" hidden>
-            <p>Live webcam unavailable or permission denied — you can still snap or select multiple printed paper photos directly from your phone camera or files.</p>
+            <p>Live webcam unavailable or permission denied — pick printed paper photos directly from your phone camera or files and ClauseGuard will auto-scan them instantly.</p>
           </div>
         </div>
         <input type="file" id="multiPageFileInput" accept="image/*" capture="environment" multiple hidden />
         <div class="camera-controls">
-          <button type="button" id="snapPageBtn" class="primary-btn">Snap Paper Page</button>
-          <button type="button" id="pickPaperPhotosBtn" class="ghost-btn">Add Photos from Phone / Files</button>
+          <button type="button" id="snapPageBtn" class="primary-btn">Snap &amp; Audit Now</button>
+          <button type="button" id="toggleAutoSnapBtn" class="ghost-btn automove-btn is-on">Auto-Snap: ON</button>
+          <button type="button" id="pickPaperPhotosBtn" class="ghost-btn">Pick Photos (Auto-Scan)</button>
           <button type="button" id="auditPagesBtn" class="ghost-btn auto-fix-btn" disabled>Audit 0 Pages</button>
         </div>
         <div class="page-thumbs" id="pageThumbs"></div>
