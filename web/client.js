@@ -9,6 +9,7 @@ const state = {
   contracts: getFeaturedContracts(),
   selectedId: 'student-lease',
   jurisdiction: 'global',
+  customJurisdiction: '',
   rightTab: 'traps',
   loading: false,
   audit: null,
@@ -41,6 +42,7 @@ const auditBtn = document.getElementById('auditBtn');
 const auditBtnText = document.getElementById('auditBtnText');
 const acceptAllBtn = document.getElementById('acceptAllBtn');
 const jurisdictionSelect = document.getElementById('jurisdictionSelect');
+const customLawInput = document.getElementById('customLawInput');
 const speakBtn = document.getElementById('speakBtn');
 const speakBtnText = document.getElementById('speakBtnText');
 const smartDropZone = document.getElementById('smartDropZone');
@@ -720,7 +722,11 @@ async function runAudit(extraPayload = null) {
           customText: state.custom.text
         }
       : { contractId: state.selectedId });
-  const payload = { ...basePayload, jurisdiction: state.jurisdiction };
+  const payload = {
+    ...basePayload,
+    jurisdiction: state.jurisdiction,
+    customJurisdiction: state.customJurisdiction
+  };
 
   try {
     const res = await fetch('/api/audit', {
@@ -1070,11 +1076,32 @@ scanTermsBtn?.addEventListener('click', async () => {
   }
 });
 
-// --- Jurisdiction Lens Switcher ---
+// --- Jurisdiction Lens Switcher (15 Presets + Custom Country/Law) ---
 jurisdictionSelect?.addEventListener('change', () => {
   state.jurisdiction = jurisdictionSelect.value;
+  const isCustom = state.jurisdiction === 'custom';
+  if (customLawInput) {
+    customLawInput.hidden = !isCustom;
+    if (isCustom) {
+      customLawInput.focus();
+      showToast('Type any country, state, or statute and press Enter');
+      return;
+    }
+  }
   if (state.audit) {
     showToast(`Re-auditing under ${jurisdictionSelect.options[jurisdictionSelect.selectedIndex].text}...`);
+    runAudit();
+  }
+});
+
+customLawInput?.addEventListener('input', () => {
+  state.customJurisdiction = customLawInput.value.trim();
+});
+customLawInput?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && customLawInput.value.trim()) {
+    e.preventDefault();
+    state.customJurisdiction = customLawInput.value.trim();
+    showToast(`Re-auditing under custom law: ${state.customJurisdiction}...`);
     runAudit();
   }
 });

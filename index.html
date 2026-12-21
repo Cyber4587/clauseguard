@@ -45,13 +45,25 @@
       <div class="preset-strip" id="presetStrip" role="tablist" aria-label="Sample Contracts"></div>
 
       <div class="command-actions">
-        <select id="jurisdictionSelect" class="ghost-select" aria-label="Jurisdiction law lens" title="Tailor statutory citations to local law">
+        <select id="jurisdictionSelect" class="ghost-select" aria-label="Jurisdiction law lens" title="Tailor statutory citations to local country or custom law">
           <option value="global">Law: Global Standard</option>
-          <option value="us-ca">Law: California (US)</option>
-          <option value="us-ny">Law: New York (US)</option>
-          <option value="uk-eu">Law: UK / EU</option>
-          <option value="ng-lagos">Law: Nigeria (Lagos)</option>
+          <option value="us-ca">Law: USA — California</option>
+          <option value="us-ny">Law: USA — New York</option>
+          <option value="us-tx">Law: USA — Texas</option>
+          <option value="uk">Law: United Kingdom</option>
+          <option value="eu">Law: European Union</option>
+          <option value="ng-lagos">Law: Nigeria (Lagos / FCCPC)</option>
+          <option value="ca">Law: Canada</option>
+          <option value="in">Law: India</option>
+          <option value="au">Law: Australia</option>
+          <option value="za">Law: South Africa</option>
+          <option value="ke">Law: Kenya</option>
+          <option value="gh">Law: Ghana</option>
+          <option value="ae">Law: UAE</option>
+          <option value="sg">Law: Singapore</option>
+          <option value="custom">🌍 Custom Country / Law...</option>
         </select>
+        <input type="text" id="customLawInput" class="ghost-select" placeholder="Enter country or law (e.g. Germany BGB)..." style="width:210px;" hidden />
         <button type="button" id="acceptAllBtn" class="ghost-btn auto-fix-btn" disabled>✨ Auto-Fix All Traps</button>
         <button type="button" id="auditBtn" class="primary-btn">
           <span id="auditBtnText">Run X-Ray Audit</span>

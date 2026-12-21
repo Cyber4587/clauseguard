@@ -91,16 +91,34 @@ export const JURISDICTION_NOTES = {
   global: 'Global Consumer & Commercial Fair-Contract Standard',
   'us-ca': 'California Law (CA Civil Code §1950.5, Bus. & Prof. §17602, Labor Code §2870)',
   'us-ny': 'New York Law (NY GOL §5-903, Freelance Isn’t Free Act, RPL §235-b)',
-  'uk-eu': 'UK / EU Law (Consumer Rights Act 2015, GDPR Art. 7, Unfair Terms Directive)',
-  'ng-lagos': 'Nigeria Law (Lagos Tenancy Law 2011, FCCPC Act 2018, NDPA 2023)'
+  'us-tx': 'Texas Law (TX Property Code Ch. 92, Deceptive Trade Practices Act)',
+  uk: 'United Kingdom Law (Consumer Rights Act 2015, Tenant Fees Act 2019, UK GDPR)',
+  eu: 'European Union Law (Unfair Contract Terms Directive 93/13/EEC, GDPR Art. 7)',
+  'ng-lagos': 'Nigeria Law (Lagos Tenancy Law 2011, FCCPC Act 2018, NDPA 2023)',
+  ca: 'Canada Law (Provincial Residential Tenancies Acts, Competition Act, PIPEDA)',
+  in: 'India Law (Indian Contract Act 1872 §27/§74, Consumer Protection Act 2019)',
+  au: 'Australia Law (Australian Consumer Law Unfair Contract Terms Regime)',
+  za: 'South Africa Law (Consumer Protection Act 68 of 2008, Rental Housing Act)',
+  ke: 'Kenya Law (Consumer Protection Act 2012, Data Protection Act 2019)',
+  gh: 'Ghana Law (Contracts Act 1960, Rent Act 1963, Data Protection Act 2012)',
+  ae: 'UAE Law (UAE Civil Transactions Law, Federal Consumer Protection Law)',
+  sg: 'Singapore Law (Unfair Contract Terms Act, Consumer Protection Fair Trading Act)'
 };
 
 export async function auditContract(input = {}) {
   const startedAt = performance.now();
   const auditId = `aud_${crypto.randomBytes(4).toString('hex')}`;
   const demoMode = isDemoModeEnabled(input.demoMode);
-  const jurisdiction = JURISDICTION_NOTES[input.jurisdiction] ? input.jurisdiction : 'global';
-  const jurisdictionLabel = JURISDICTION_NOTES[jurisdiction];
+  const customLaw = typeof input.customJurisdiction === 'string' ? input.customJurisdiction.trim().slice(0, 120) : '';
+  const isCustomJurisdiction = input.jurisdiction === 'custom' && customLaw.length > 0;
+  const jurisdiction = isCustomJurisdiction
+    ? 'custom'
+    : JURISDICTION_NOTES[input.jurisdiction]
+    ? input.jurisdiction
+    : 'global';
+  const jurisdictionLabel = isCustomJurisdiction
+    ? `Custom Jurisdiction (${customLaw})`
+    : JURISDICTION_NOTES[jurisdiction];
 
   const preset = input.contractId ? getContractById(input.contractId) : null;
   let title = input.title || preset?.title || 'Uploaded Contract Audit';
@@ -227,9 +245,10 @@ ${numberedClauses}`,
   }
 
   // Tag jurisdiction context onto findings & sort by clause order
+  const shortLawTag = isCustomJurisdiction ? customLaw : jurisdictionLabel.split('(')[0].trim();
   mergedFindings.forEach((f) => {
-    if (jurisdiction !== 'global' && !f.statuteRef.includes(jurisdictionLabel.split('(')[0].trim())) {
-      f.statuteRef = `${f.statuteRef} · ${jurisdictionLabel.split('(')[0].trim()}`;
+    if (jurisdiction !== 'global' && !f.statuteRef.includes(shortLawTag)) {
+      f.statuteRef = `${f.statuteRef} · ${shortLawTag}`;
     }
   });
   mergedFindings.sort((a, b) => a.clauseIndex - b.clauseIndex);

@@ -81,6 +81,16 @@ test('auditContract applies jurisdiction statutory lens cleanly', async () => {
   assert.equal(res.ok, true);
   assert.equal(res.jurisdiction, 'ng-lagos');
   assert.ok(res.findings.some((f) => f.statuteRef.includes('Nigeria Law')));
+
+  const customRes = await auditContract({
+    contractId: 'student-lease',
+    jurisdiction: 'custom',
+    customJurisdiction: 'Germany BGB §307',
+    demoMode: true
+  });
+  assert.equal(customRes.ok, true);
+  assert.equal(customRes.jurisdiction, 'custom');
+  assert.ok(customRes.findings.some((f) => f.statuteRef.includes('Germany BGB §307')));
 });
 
 test('Live Terms URL scanner SSRF guard blocks localhost, private IPs, and non-http schemes', () => {
