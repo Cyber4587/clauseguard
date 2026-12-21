@@ -1,0 +1,17 @@
+{
+  "name": "ClauseGuard — Pocket Contract X-Ray",
+  "short_name": "ClauseGuard",
+  "description": "Scan printed paper or digital contracts, expose hidden dollar traps, spar live with AI, and print fair 1-page addendums.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "icons": [
+    {
+      "src": "/assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
