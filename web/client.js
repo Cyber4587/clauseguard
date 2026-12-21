@@ -8,6 +8,7 @@ import { computeFinancialExposure, computeWordDiff } from '../engine/clause-rule
 const state = {
   contracts: getFeaturedContracts(),
   selectedId: 'student-lease',
+  jurisdiction: 'global',
   rightTab: 'traps',
   loading: false,
   audit: null,
@@ -32,6 +33,12 @@ const presetStrip = document.getElementById('presetStrip');
 const auditBtn = document.getElementById('auditBtn');
 const auditBtnText = document.getElementById('auditBtnText');
 const acceptAllBtn = document.getElementById('acceptAllBtn');
+const jurisdictionSelect = document.getElementById('jurisdictionSelect');
+const speakBtn = document.getElementById('speakBtn');
+const speakBtnText = document.getElementById('speakBtnText');
+const smartDropZone = document.getElementById('smartDropZone');
+const termsUrlInput = document.getElementById('termsUrlInput');
+const scanTermsBtn = document.getElementById('scanTermsBtn');
 const uploadPhotoBtn = document.getElementById('uploadPhotoBtn');
 const photoInput = document.getElementById('photoInput');
 const autopilotBtn = document.getElementById('autopilotBtn');
@@ -138,8 +145,8 @@ function renderScorecard() {
   acceptAllBtn.disabled = exp.totalFindings === 0;
   acceptAllBtn.textContent =
     exp.acceptedCount === exp.totalFindings && exp.totalFindings > 0
-      ? 'Reset Redlines'
-      : 'Accept All Redlines';
+      ? '↺ Reset Redlines'
+      : '✨ Auto-Fix All Traps';
 }
 
 // --- Left Pane: Document Sheet or Custom Editor ---
@@ -299,14 +306,34 @@ function downloadFile(filename, content) {
   URL.revokeObjectURL(url);
 }
 
+function buildCleanContractText() {
+  const a = state.audit;
+  if (!a) return '';
+  const rewriteByClause = new Map();
+  for (const f of a.findings) {
+    if (state.acceptedIds.has(f.id)) rewriteByClause.set(f.clauseId, f.fairRewrite);
+  }
+  return [
+    `${a.title} (Redlined Safe Draft — ClauseGuard)`,
+    '='.repeat(54),
+    '',
+    ...a.clauses.map((c) => rewriteByClause.get(c.id) || c.text)
+  ].join('\n\n');
+}
+
 function renderRightActions() {
   if (!state.audit) {
     rightActions.innerHTML = '';
     return;
   }
   rightActions.innerHTML = `
-    <button type="button" class="mini-btn" id="dlPacketBtn">Download .md Packet</button>
+    <button type="button" class="mini-btn" id="dlCleanBtn" title="Download clean contract text with your accepted fair rewrites applied">Safe Contract .txt</button>
+    <button type="button" class="mini-btn" id="dlPacketBtn">Redline .md</button>
   `;
+  document.getElementById('dlCleanBtn')?.addEventListener('click', () => {
+    downloadFile(`${state.audit.contractId}-safe-contract.txt`, buildCleanContractText());
+    showToast('Downloaded clean redlined contract (.txt)');
+  });
   document.getElementById('dlPacketBtn')?.addEventListener('click', () => {
     downloadFile(`${state.audit.contractId}-redline-packet.md`, buildRedlineMarkdown());
     showToast('Downloaded Redline Packet (.md)');
@@ -431,10 +458,14 @@ function renderRightPane() {
 
   if (state.rightTab === 'negotiate') {
     const neg = state.audit.negotiation;
+    const mailtoHref = `mailto:?subject=${encodeURIComponent(neg.subject || '')}&body=${encodeURIComponent(neg.body || '')}`;
     rightBody.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
         <span class="eyebrow">READY-TO-SEND COUNTER-NEGOTIATION EMAIL</span>
-        <button type="button" class="mini-btn" id="copyEmailBtn">Copy Email</button>
+        <div style="display:flex;gap:6px;">
+          <a class="mini-btn" href="${mailtoHref}" style="text-decoration:none;">Open in Mail App</a>
+          <button type="button" class="mini-btn" id="copyEmailBtn">Copy Email</button>
+        </div>
       </div>
       <div class="email-box">Subject: ${escapeHtml(neg.subject)}\n\n${escapeHtml(neg.body)}</div>
 
@@ -469,7 +500,7 @@ async function runAudit(extraPayload = null) {
   auditBtn.disabled = true;
   auditBtnText.textContent = 'Auditing...';
 
-  const payload =
+  const basePayload =
     extraPayload ||
     (state.selectedId === 'custom'
       ? {
@@ -479,6 +510,7 @@ async function runAudit(extraPayload = null) {
           customText: state.custom.text
         }
       : { contractId: state.selectedId });
+  const payload = { ...basePayload, jurisdiction: state.jurisdiction };
 
   try {
     const res = await fetch('/api/audit', {
@@ -721,19 +753,136 @@ acceptAllBtn.addEventListener('click', () => {
 autopilotBtn.addEventListener('click', runAutopilotTour);
 document.getElementById('narratorStopBtn')?.addEventListener('click', () => stopTour(true));
 
+// --- Universal File Ingestion (.pdf, .txt, .md, or photo/screenshot) ---
+async function handleUploadedFile(file) {
+  if (!file) return;
+  const name = file.name || 'Uploaded Contract';
+  const lower = name.toLowerCase();
+
+  try {
+    if (lower.endsWith('.txt') || lower.endsWith('.md') || file.type.startsWith('text/')) {
+      const text = await file.text();
+      state.selectedId = 'custom';
+      state.custom = { title: name.replace(/\.(txt|md)$/i, ''), counterparty: 'Uploaded Document', baseValueUsd: 1500, text };
+      renderPresetStrip();
+      showToast(`Loaded "${name}" — running X-Ray Audit...`);
+      await runAudit({ title: state.custom.title, customText: text, baseValueUsd: 1500 });
+      return;
+    }
+
+    if (lower.endsWith('.pdf') || file.type === 'application/pdf') {
+      if (file.size > 2_600_000) {
+        showToast('PDF exceeds 2.6MB limit — try a shorter PDF or screenshot');
+        return;
+      }
+      showToast(`Reading PDF "${name}" via Gemini Multimodal...`);
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Could not read PDF'));
+        reader.readAsDataURL(file);
+      });
+      await runAudit({ imageBase64: dataUrl, mimeType: 'application/pdf', title: name });
+      return;
+    }
+
+    showToast(`Compressing "${name}" for Gemini Vision OCR...`);
+    const dataUrl = await compressImageToBase64(file);
+    await runAudit({ imageBase64: dataUrl, mimeType: 'image/jpeg', title: name });
+  } catch (err) {
+    showToast(`Upload error: ${err.message}`);
+  }
+}
+
 uploadPhotoBtn.addEventListener('click', () => photoInput.click());
 photoInput.addEventListener('change', async () => {
   const file = photoInput.files?.[0];
-  if (!file) return;
-  showToast('Compressing contract photo for Gemini Vision...');
-  try {
-    const dataUrl = await compressImageToBase64(file);
-    await runAudit({ imageBase64: dataUrl, mimeType: 'image/jpeg', title: file.name });
-  } catch (err) {
-    showToast(`Photo error: ${err.message}`);
-  } finally {
-    photoInput.value = '';
+  if (file) await handleUploadedFile(file);
+  photoInput.value = '';
+});
+
+if (smartDropZone) {
+  smartDropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    smartDropZone.classList.add('drag-over');
+  });
+  smartDropZone.addEventListener('dragleave', () => smartDropZone.classList.remove('drag-over'));
+  smartDropZone.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    smartDropZone.classList.remove('drag-over');
+    const file = e.dataTransfer?.files?.[0];
+    if (file) await handleUploadedFile(file);
+  });
+}
+
+// --- Live Terms / Policy URL Scanner ---
+scanTermsBtn?.addEventListener('click', async () => {
+  const url = termsUrlInput?.value?.trim();
+  if (!url) {
+    showToast('Paste a public Terms or Policy URL first');
+    return;
   }
+  scanTermsBtn.disabled = true;
+  scanTermsBtn.textContent = 'Scanning...';
+  try {
+    const r = await fetch('/api/fetch-terms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    const data = await r.json();
+    if (!r.ok || !data.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    state.selectedId = 'custom';
+    state.custom = { title: data.title, counterparty: data.counterparty, baseValueUsd: 1200, text: data.extractedText };
+    renderPresetStrip();
+    showToast(`Extracted terms from ${data.counterparty} — running X-Ray Audit!`);
+    await runAudit({ title: data.title, counterparty: data.counterparty, customText: data.extractedText, baseValueUsd: 1200 });
+  } catch (err) {
+    showToast(`URL scan error: ${err.message}`);
+  } finally {
+    scanTermsBtn.disabled = false;
+    scanTermsBtn.textContent = 'Scan Live URL';
+  }
+});
+
+// --- Jurisdiction Lens Switcher ---
+jurisdictionSelect?.addEventListener('change', () => {
+  state.jurisdiction = jurisdictionSelect.value;
+  if (state.audit) {
+    showToast(`Re-auditing under ${jurisdictionSelect.options[jurisdictionSelect.selectedIndex].text}...`);
+    runAudit();
+  }
+});
+
+// --- 1-Click Speak Verdict Aloud (Browser SpeechSynthesis) ---
+let speaking = false;
+speakBtn?.addEventListener('click', () => {
+  if (!('speechSynthesis' in window)) {
+    showToast('Voice synthesis not supported in this browser');
+    return;
+  }
+  if (speaking) {
+    window.speechSynthesis.cancel();
+    speaking = false;
+    if (speakBtnText) speakBtnText.textContent = '🔊 Speak Verdict';
+    return;
+  }
+  if (!state.audit) {
+    showToast('Run an audit first to hear the verdict');
+    return;
+  }
+  const exp = getLiveExposure();
+  const speechText = `ClauseGuard verdict for ${state.audit.title}. Fairness score is ${exp.fairnessScore} out of 100. Hidden dollar exposure is ${exp.currentExposureUsd} dollars across ${exp.totalFindings} flagged traps. ${state.audit.plainEnglishVerdict}`;
+  const utt = new SpeechSynthesisUtterance(speechText);
+  utt.rate = 1.04;
+  utt.onend = () => {
+    speaking = false;
+    if (speakBtnText) speakBtnText.textContent = '🔊 Speak Verdict';
+  };
+  speaking = true;
+  if (speakBtnText) speakBtnText.textContent = '⏹ Stop Voice';
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utt);
 });
 
 inspectorBtn.addEventListener('click', () => {

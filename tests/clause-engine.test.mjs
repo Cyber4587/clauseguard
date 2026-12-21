@@ -9,6 +9,7 @@ import {
   computeWordDiff
 } from '../engine/clause-rules.js';
 import { auditContract } from '../engine/analyzer.js';
+import { validatePublicTermsUrl } from '../api/fetch-terms.js';
 
 test('splitIntoClauses extracts numbered clauses cleanly for all 6 contracts', () => {
   for (const c of CONTRACTS) {
@@ -73,4 +74,18 @@ test('auditContract rejects empty input cleanly', async () => {
   const res = await auditContract({ customText: '   ', demoMode: true });
   assert.equal(res.ok, false);
   assert.ok(res.error.length > 5);
+});
+
+test('auditContract applies jurisdiction statutory lens cleanly', async () => {
+  const res = await auditContract({ contractId: 'student-lease', jurisdiction: 'ng-lagos', demoMode: true });
+  assert.equal(res.ok, true);
+  assert.equal(res.jurisdiction, 'ng-lagos');
+  assert.ok(res.findings.some((f) => f.statuteRef.includes('Nigeria Law')));
+});
+
+test('Live Terms URL scanner SSRF guard blocks localhost, private IPs, and non-http schemes', () => {
+  assert.equal(validatePublicTermsUrl('https://github.com/site/terms').ok, true);
+  for (const bad of ['http://localhost:3000', 'http://127.0.0.1', 'http://169.254.169.254/latest', 'http://10.0.0.1', 'file:///etc/passwd']) {
+    assert.equal(validatePublicTermsUrl(bad).ok, false, `Must block SSRF: ${bad}`);
+  }
 });

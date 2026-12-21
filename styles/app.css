@@ -205,6 +205,90 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ghost-select {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.auto-fix-btn:not(:disabled) {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 600;
+}
+.auto-fix-btn:hover:not(:disabled) {
+  border-color: var(--success);
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.smart-drop-bar {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  border: 1.5px dashed var(--border-strong);
+  background: var(--surface);
+  align-items: center;
+  transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
+}
+.smart-drop-bar.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.drop-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 12px;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 12.5px;
+  text-align: left;
+  transition: border-color 140ms var(--ease-out);
+}
+.drop-trigger:hover {
+  border-color: var(--accent);
+}
+.drop-trigger span {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.url-scan-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.url-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+.url-input:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  outline: none;
+}
+@media (max-width: 900px) {
+  .smart-drop-bar { grid-template-columns: 1fr; }
 }
 
 /* Narrator Strip */

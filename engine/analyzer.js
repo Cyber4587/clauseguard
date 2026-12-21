@@ -87,10 +87,20 @@ function buildFallbackNegotiation(title, counterparty, findings, exposure) {
   };
 }
 
+export const JURISDICTION_NOTES = {
+  global: 'Global Consumer & Commercial Fair-Contract Standard',
+  'us-ca': 'California Law (CA Civil Code §1950.5, Bus. & Prof. §17602, Labor Code §2870)',
+  'us-ny': 'New York Law (NY GOL §5-903, Freelance Isn’t Free Act, RPL §235-b)',
+  'uk-eu': 'UK / EU Law (Consumer Rights Act 2015, GDPR Art. 7, Unfair Terms Directive)',
+  'ng-lagos': 'Nigeria Law (Lagos Tenancy Law 2011, FCCPC Act 2018, NDPA 2023)'
+};
+
 export async function auditContract(input = {}) {
   const startedAt = performance.now();
   const auditId = `aud_${crypto.randomBytes(4).toString('hex')}`;
   const demoMode = isDemoModeEnabled(input.demoMode);
+  const jurisdiction = JURISDICTION_NOTES[input.jurisdiction] ? input.jurisdiction : 'global';
+  const jurisdictionLabel = JURISDICTION_NOTES[jurisdiction];
 
   const preset = input.contractId ? getContractById(input.contractId) : null;
   let title = input.title || preset?.title || 'Uploaded Contract Audit';
@@ -103,19 +113,20 @@ export async function auditContract(input = {}) {
   let llmMs = 0;
   let usedVision = false;
 
-  // Step 1: Multimodal Vision OCR if user uploaded a photo/screenshot of a contract
+  // Step 1: Multimodal Vision / PDF OCR if user uploaded a photo, screenshot, or PDF
   if (!contractText && input.imageBase64) {
     usedVision = true;
+    const isPdf = String(input.mimeType || '').includes('pdf');
     const ocrRes = demoMode
       ? { ok: false }
       : await callGeminiStructured({
           systemInstruction:
-            'You are a legal OCR specialist. Accurately transcribe every clause from the contract image separated by blank lines (preserving clause numbers like 1., 2., 3.).',
-          userPrompt: 'Extract the complete contract text from this image, plus title, counterparty, and estimated base dollar value.',
+            'You are a legal OCR specialist. Accurately transcribe every clause from the uploaded contract document or image separated by blank lines (preserving clause numbers like 1., 2., 3.).',
+          userPrompt: `Extract the complete contract text from this ${isPdf ? 'PDF document' : 'image'}, plus title, counterparty, and estimated base dollar value.`,
           imageBase64: input.imageBase64,
           mimeType: input.mimeType || 'image/jpeg',
           responseSchema: OCR_SCHEMA,
-          timeoutMs: 11000
+          timeoutMs: 12000
         });
 
     if (ocrRes.ok && ocrRes.data?.extractedText) {
@@ -156,6 +167,7 @@ export async function auditContract(input = {}) {
           'You are ClauseGuard, an elite consumer-protection and contract-redline AI. Be plain-English, concise, and practical. Cite ONLY valid clause IDs (C1, C2, ...) that exist in the document. Only add extraSemanticTraps if there is a genuine risky clause NOT already in deterministicFindings.',
         userPrompt: `Contract Title: ${title}
 Counterparty: ${counterparty}
+Applicable Jurisdiction Lens: ${jurisdictionLabel}
 Valid Clause IDs: ${Array.from(validClauseIds).join(', ')}
 Deterministic Findings Already Detected:
 ${JSON.stringify(det.findings.map((f) => ({ clauseId: f.clauseId, ruleId: f.ruleId, title: f.title, baseExposureUsd: f.baseExposureUsd })))}
@@ -211,7 +223,12 @@ ${numberedClauses}`,
     });
   }
 
-  // Sort findings by clause order
+  // Tag jurisdiction context onto findings & sort by clause order
+  mergedFindings.forEach((f) => {
+    if (jurisdiction !== 'global' && !f.statuteRef.includes(jurisdictionLabel.split('(')[0].trim())) {
+      f.statuteRef = `${f.statuteRef} · ${jurisdictionLabel.split('(')[0].trim()}`;
+    }
+  });
   mergedFindings.sort((a, b) => a.clauseIndex - b.clauseIndex);
 
   const finalExposure = computeFinancialExposure(mergedFindings, simDefaults, []);
@@ -221,6 +238,8 @@ ${numberedClauses}`,
   return {
     ok: true,
     auditId,
+    jurisdiction,
+    jurisdictionLabel,
     contractId: preset?.id || (usedVision ? 'uploaded-photo' : 'custom-text'),
     title,
     counterparty,

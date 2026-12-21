@@ -75,6 +75,7 @@ export default async function handler(req, res) {
       customText: typeof body.customText === 'string' ? body.customText.slice(0, 45000) : undefined,
       imageBase64: typeof body.imageBase64 === 'string' ? body.imageBase64 : undefined,
       mimeType: typeof body.mimeType === 'string' ? body.mimeType.slice(0, 40) : undefined,
+      jurisdiction: typeof body.jurisdiction === 'string' ? body.jurisdiction.trim().slice(0, 20) : 'global',
       demoMode: body.demoMode === true
     });
 
