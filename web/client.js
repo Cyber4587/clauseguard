@@ -152,10 +152,13 @@ function renderScorecard() {
   kModeSub.textContent = `${model} · ${(state.audit.metrics.totalMs / 1000).toFixed(2)}s`;
 
   acceptAllBtn.disabled = exp.totalFindings === 0;
-  acceptAllBtn.textContent =
-    exp.acceptedCount === exp.totalFindings && exp.totalFindings > 0
-      ? '↺ Reset Redlines'
-      : '✨ Auto-Fix All Traps';
+  const acceptAllText = document.getElementById('acceptAllText');
+  if (acceptAllText) {
+    acceptAllText.textContent =
+      exp.acceptedCount === exp.totalFindings && exp.totalFindings > 0
+        ? 'Reset Redlines'
+        : 'Auto-Fix All Traps';
+  }
 }
 
 // --- Left Pane: Document Sheet or Custom Editor ---
@@ -345,7 +348,7 @@ function renderRightActions() {
     return;
   }
   rightActions.innerHTML = `
-    <button type="button" class="mini-btn" id="printAddendumBtn" title="Print a formal 1-page paper addendum with signature lines">🖨️ Print Addendum</button>
+    <button type="button" class="mini-btn" id="printAddendumBtn" title="Print a formal 1-page paper addendum with signature lines"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>Print Addendum</button>
     <button type="button" class="mini-btn" id="dlCleanBtn" title="Download clean contract text with your accepted fair rewrites applied">Safe .txt</button>
     <button type="button" class="mini-btn" id="dlPacketBtn">Redline .md</button>
   `;
@@ -518,15 +521,15 @@ function renderRightPane() {
     const quickMoves = topTarget
       ? [
           {
-            label: `⚔️ Cite Law on ${topTarget.clauseId}`,
+            label: `Cite Law on ${topTarget.clauseId}`,
             text: `Under ${topTarget.statuteRef}, Clause ${topTarget.clauseId} (${topTarget.title}) is non-standard and unenforceable. If we attach a 1-page addendum with fair market terms, I am ready to sign today.`
           },
           {
-            label: '🤝 Offer 1-Page Addendum',
+            label: 'Offer 1-Page Addendum',
             text: `I don't need you to rewrite your master template—let's keep it intact and attach a short 1-page addendum amending ${topTarget.clauseId} to standard fair terms.`
           },
           {
-            label: '⚠️ Test Weak Plea',
+            label: 'Test Weak Plea',
             text: 'Could you maybe lower the fees a little bit? They feel kind of high.'
           }
         ]
@@ -564,11 +567,11 @@ function renderRightPane() {
           ? `<div class="spar-chips">
               ${quickMoves.map((q, idx) => `<button type="button" class="mini-btn" data-quick-move="${idx}">${escapeHtml(q.label)}</button>`).join('')}
             </div>`
-          : `<div class="verdict-card fair" style="margin-bottom:8px;"><h3>Victory — All Major Traps Conceded!</h3><p>Click <strong>🖨️ Print Addendum</strong> above to print your formal 1-page amendment with signature lines.</p></div>`
+          : `<div class="verdict-card fair" style="margin-bottom:8px;"><h3>Victory — All Major Traps Conceded!</h3><p>Click <strong>Print Addendum</strong> above to print your formal 1-page amendment with signature lines.</p></div>`
       }
 
       <div class="spar-input-row">
-        <button type="button" class="mini-btn" id="sparMicBtn" title="Speak your counter-argument using your microphone">🎙️ Mic</button>
+        <button type="button" class="mini-btn" id="sparMicBtn" title="Speak your counter-argument using your microphone"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>Mic</button>
         <input type="text" id="sparInput" placeholder="Speak or type your counter-argument..." ${state.sparring.busy ? 'disabled' : ''} />
         <button type="button" class="primary-btn" id="sparSendBtn" style="padding:7px 13px;" ${state.sparring.busy ? 'disabled' : ''}>${state.sparring.busy ? '...' : 'Send'}</button>
       </div>
@@ -701,7 +704,7 @@ async function sendSparringMove(userMessage) {
     });
 
     if (newlyConceded > 0) {
-      showToast(`🎉 Counterparty conceded ${concededIds.join(', ')} live! Fairness & Savings updated!`);
+      showToast(`Counterparty conceded ${concededIds.join(', ')} live — Fairness & Savings updated!`);
       jumpToClause(concededIds[0]);
     }
     renderScorecard();
@@ -893,7 +896,7 @@ async function runAutopilotTour() {
       scrollPaneSmooth(docBody, 0);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       narratorBadge.textContent = 'TOUR COMPLETE';
-      narratorText.textContent = 'All traps fixed (100/100 FAIR · $0 exposure)! Click 🖨️ Print Addendum or try Scan Paper Camera!';
+      narratorText.textContent = 'All traps fixed (100/100 FAIR · $0 exposure)! Click Print Addendum or try Scan Paper Camera!';
     }, 13000)
   );
 }
@@ -1163,7 +1166,7 @@ speakBtn?.addEventListener('click', () => {
   if (speaking) {
     window.speechSynthesis.cancel();
     speaking = false;
-    if (speakBtnText) speakBtnText.textContent = '🔊 Speak Verdict';
+    if (speakBtnText) speakBtnText.textContent = 'Speak Verdict';
     return;
   }
   if (!state.audit) {
@@ -1176,10 +1179,10 @@ speakBtn?.addEventListener('click', () => {
   utt.rate = 1.04;
   utt.onend = () => {
     speaking = false;
-    if (speakBtnText) speakBtnText.textContent = '🔊 Speak Verdict';
+    if (speakBtnText) speakBtnText.textContent = 'Speak Verdict';
   };
   speaking = true;
-  if (speakBtnText) speakBtnText.textContent = '⏹ Stop Voice';
+  if (speakBtnText) speakBtnText.textContent = 'Stop Voice';
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utt);
 });

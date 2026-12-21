@@ -32,12 +32,15 @@
     <div class="topbar-right">
       <input type="file" id="photoInput" accept="image/*,.pdf,.txt,.md" hidden />
       <button type="button" id="speakBtn" class="ghost-btn" title="Listen to the Plain-English verdict and hidden dollar summary aloud">
-        <span id="speakBtnText">🔊 Speak Verdict</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+        <span id="speakBtnText">Speak Verdict</span>
       </button>
-      <button type="button" id="autopilotBtn" class="ghost-btn autopilot-btn" title="Hands-free guided tour: audits lease, simulates What-If fees, accepts fair redlines, and shows negotiation email">
+      <button type="button" id="autopilotBtn" class="ghost-btn autopilot-btn" title="Hands-free guided tour: audits lease, simulates What-If fees, spars live, and auto-fixes traps">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
         <span>Auto-Pilot Tour</span>
       </button>
       <button type="button" id="inspectorBtn" class="ghost-btn" title="Open Under-the-Hood Architecture & ML Eval Inspector (Ctrl+I)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
         <span>Under the Hood &amp; Eval</span>
       </button>
     </div>
@@ -65,11 +68,15 @@
           <option value="gh">Law: Ghana</option>
           <option value="ae">Law: UAE</option>
           <option value="sg">Law: Singapore</option>
-          <option value="custom">🌍 Custom Country / Law...</option>
+          <option value="custom">+ Custom Country / Law...</option>
         </select>
         <input type="text" id="customLawInput" class="ghost-select" placeholder="Enter country or law (e.g. Germany BGB)..." style="width:210px;" hidden />
-        <button type="button" id="acceptAllBtn" class="ghost-btn auto-fix-btn" disabled>✨ Auto-Fix All Traps</button>
+        <button type="button" id="acceptAllBtn" class="ghost-btn auto-fix-btn" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.7l-5 3.6 1.9 5.7L12 16.4 7.1 20 9 14.3 4 10.7l6.1-1.9L12 3z"></path></svg>
+          <span id="acceptAllText">Auto-Fix All Traps</span>
+        </button>
         <button type="button" id="auditBtn" class="primary-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><line x1="7" y1="12" x2="17" y2="12"></line></svg>
           <span id="auditBtnText">Run X-Ray Audit</span>
         </button>
       </div>
@@ -79,11 +86,11 @@
     <section class="smart-drop-bar" id="smartDropZone" aria-label="Scan printed paper contract, drop any file, or scan a live Terms URL">
       <div class="drop-btn-group">
         <button type="button" id="openCameraBtn" class="drop-trigger camera-trigger" title="Point your phone or webcam at printed paper pages (supports multi-page capture)">
-          <strong>📷 Scan Paper Camera</strong>
+          <strong style="display:inline-flex;align-items:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>Scan Paper Camera</strong>
           <span>Multi-Page</span>
         </button>
         <button type="button" id="uploadPhotoBtn" class="drop-trigger">
-          <strong>Upload / Drop File</strong>
+          <strong style="display:inline-flex;align-items:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>Upload / Drop File</strong>
           <span>.PDF · .TXT · Photo</span>
         </button>
       </div>
@@ -157,7 +164,7 @@
           <div class="tabs" id="rightTabs" role="tablist">
             <button type="button" class="tab active" data-tab="traps" role="tab" aria-selected="true">Trap X-Ray</button>
             <button type="button" class="tab" data-tab="simulator" role="tab" aria-selected="false">What-If $</button>
-            <button type="button" class="tab" data-tab="sparring" role="tab" aria-selected="false">⚔️ Live Sparring</button>
+            <button type="button" class="tab" data-tab="sparring" role="tab" aria-selected="false" style="display:inline-flex;align-items:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Live Sparring</button>
             <button type="button" class="tab" data-tab="negotiate" role="tab" aria-selected="false">Email</button>
           </div>
           <div class="pane-actions" id="rightActions"></div>

@@ -1345,6 +1345,32 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   .custom-row { grid-template-columns: 1fr; }
   .eval-grid { grid-template-columns: 1fr; }
 }
+/* Uniform Vector Icon Alignment */
+.ghost-btn,
+.primary-btn,
+.mini-btn,
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ghost-btn svg,
+.primary-btn svg,
+.mini-btn svg,
+.tab svg,
+.drop-trigger svg {
+  flex-shrink: 0;
+  transition: transform 150ms var(--ease-out);
+}
+
+.ghost-btn:hover svg,
+.primary-btn:hover svg,
+.mini-btn:hover svg {
+  transform: scale(1.06);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
