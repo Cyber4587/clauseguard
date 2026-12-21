@@ -351,6 +351,105 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   border-radius: 3px;
 }
 
+/* Live Negotiation Sparring Arena */
+.spar-meter-card {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.spar-meter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.spar-track {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--bg);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.spar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #3b82f6, #10b981);
+  transition: width 320ms var(--ease-out);
+}
+.spar-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 245px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  padding-right: 4px;
+}
+.spar-msg {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  line-height: 1.48;
+  border: 1px solid var(--border);
+}
+.spar-msg.them {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+.spar-msg.them.conceded {
+  background: var(--success-soft);
+  border-color: var(--success-border);
+}
+.spar-msg.you {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  margin-left: 22px;
+}
+.spar-msg .who {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+  text-transform: uppercase;
+}
+.spar-coach {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-border);
+  font-size: 12px;
+  color: var(--ink-secondary);
+  margin-bottom: 9px;
+}
+.spar-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.spar-input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.spar-input-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
 /* Print-Only 1-Page Paper Addendum */
 .print-only { display: none; }
 @media print {

@@ -19,6 +19,13 @@ const state = {
     lateDays: 5,
     earlyExitMonths: 1
   },
+  sparring: {
+    leverage: 35,
+    voiceReplies: false,
+    busy: false,
+    messages: [],
+    coachTip: 'Tip: Cite a specific clause ID + statutory standard and propose a 1-page addendum to force a live concession!'
+  },
   evalResults: null,
   custom: {
     title: 'Custom Agreement Draft',
@@ -494,6 +501,112 @@ function renderRightPane() {
     return;
   }
 
+  if (state.rightTab === 'sparring') {
+    const remaining = state.audit.findings.filter((f) => !state.acceptedIds.has(f.id));
+    const topTarget = remaining[0];
+    const quickMoves = topTarget
+      ? [
+          {
+            label: `⚔️ Cite Law on ${topTarget.clauseId}`,
+            text: `Under ${topTarget.statuteRef}, Clause ${topTarget.clauseId} (${topTarget.title}) is non-standard and unenforceable. If we attach a 1-page addendum with fair market terms, I am ready to sign today.`
+          },
+          {
+            label: '🤝 Offer 1-Page Addendum',
+            text: `I don't need you to rewrite your master template—let's keep it intact and attach a short 1-page addendum amending ${topTarget.clauseId} to standard fair terms.`
+          },
+          {
+            label: '⚠️ Test Weak Plea',
+            text: 'Could you maybe lower the fees a little bit? They feel kind of high.'
+          }
+        ]
+      : [];
+
+    rightBody.innerHTML = `
+      <div class="spar-meter-card">
+        <div class="spar-meter-head">
+          <span>YOUR DEAL LEVERAGE vs. ${escapeHtml(state.audit.counterparty)}</span>
+          <span style="font-family:var(--font-mono);color:${state.sparring.leverage >= 70 ? 'var(--success)' : 'var(--accent-hover)'};">${state.sparring.leverage}% · ${remaining.length} trap${remaining.length === 1 ? '' : 's'} left</span>
+        </div>
+        <div class="spar-track"><div class="spar-fill" style="width:${state.sparring.leverage}%"></div></div>
+      </div>
+
+      <div class="spar-chat" id="sparChat">
+        ${state.sparring.messages
+          .map(
+            (m) => `
+          <div class="spar-msg ${m.role} ${m.conceded ? 'conceded' : ''}">
+            <div class="who">
+              <span>${m.role === 'you' ? 'YOU' : escapeHtml(state.audit.counterparty)}</span>
+              <span>${escapeHtml(m.badge || '')}</span>
+            </div>
+            <div>${escapeHtml(m.text)}</div>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+
+      <div class="spar-coach"><strong>AI Coach:</strong> ${escapeHtml(state.sparring.coachTip)}</div>
+
+      ${
+        quickMoves.length > 0
+          ? `<div class="spar-chips">
+              ${quickMoves.map((q, idx) => `<button type="button" class="mini-btn" data-quick-move="${idx}">${escapeHtml(q.label)}</button>`).join('')}
+            </div>`
+          : `<div class="verdict-card fair" style="margin-bottom:8px;"><h3>Victory — All Major Traps Conceded!</h3><p>Click <strong>🖨️ Print Addendum</strong> above to print your formal 1-page amendment with signature lines.</p></div>`
+      }
+
+      <div class="spar-input-row">
+        <button type="button" class="mini-btn" id="sparMicBtn" title="Speak your counter-argument using your microphone">🎙️ Mic</button>
+        <input type="text" id="sparInput" placeholder="Speak or type your counter-argument..." ${state.sparring.busy ? 'disabled' : ''} />
+        <button type="button" class="primary-btn" id="sparSendBtn" style="padding:7px 13px;" ${state.sparring.busy ? 'disabled' : ''}>${state.sparring.busy ? '...' : 'Send'}</button>
+      </div>
+    `;
+
+    const chatEl = document.getElementById('sparChat');
+    if (chatEl) chatEl.scrollTop = chatEl.scrollHeight;
+
+    rightBody.querySelectorAll('[data-quick-move]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const move = quickMoves[Number(btn.dataset.quickMove)];
+        if (move) sendSparringMove(move.text);
+      });
+    });
+
+    const sparInput = document.getElementById('sparInput');
+    document.getElementById('sparSendBtn')?.addEventListener('click', () => {
+      if (sparInput?.value.trim()) sendSparringMove(sparInput.value.trim());
+    });
+    sparInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && sparInput.value.trim()) {
+        e.preventDefault();
+        sendSparringMove(sparInput.value.trim());
+      }
+    });
+
+    document.getElementById('sparMicBtn')?.addEventListener('click', () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('Mic voice input requires Chrome/Edge — use the 1-click counter chips or type!');
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'en-US';
+      rec.interimResults = false;
+      showToast('Listening... speak your negotiation counter-move now!');
+      rec.onresult = (ev) => {
+        const spoken = ev.results?.[0]?.[0]?.transcript || '';
+        if (spoken && sparInput) {
+          sparInput.value = spoken;
+          sendSparringMove(spoken);
+        }
+      };
+      rec.onerror = () => showToast('Mic unavailable — try typing or clicking a counter chip');
+      rec.start();
+    });
+    return;
+  }
+
   if (state.rightTab === 'negotiate') {
     const neg = state.audit.negotiation;
     const mailtoHref = `mailto:?subject=${encodeURIComponent(neg.subject || '')}&body=${encodeURIComponent(neg.body || '')}`;
@@ -528,6 +641,65 @@ function renderRightPane() {
         showToast('Use Download .md Packet to save');
       }
     });
+  }
+}
+
+async function sendSparringMove(userMessage) {
+  if (!state.audit || state.sparring.busy) return;
+  state.sparring.busy = true;
+  state.sparring.messages.push({ role: 'you', badge: 'YOUR MOVE', text: userMessage });
+  renderRightPane();
+
+  const remainingFindings = state.audit.findings.filter((f) => !state.acceptedIds.has(f.id));
+  try {
+    const res = await fetch('/api/negotiate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userMessage,
+        counterparty: state.audit.counterparty,
+        contractTitle: state.audit.title,
+        jurisdictionLabel: state.audit.jurisdictionLabel,
+        currentLeverage: state.sparring.leverage,
+        remainingFindings,
+        history: state.sparring.messages.slice(-5)
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+    state.sparring.leverage = data.nextLeverage;
+    state.sparring.coachTip = data.coachTip || state.sparring.coachTip;
+
+    // Live-apply every conceded clause directly onto the contract & live dollar scorecard!
+    const concededIds = data.concededClauseIds || [];
+    let newlyConceded = 0;
+    for (const cid of concededIds) {
+      const match = state.audit.findings.find((f) => f.clauseId === cid);
+      if (match && !state.acceptedIds.has(match.id)) {
+        state.acceptedIds.add(match.id);
+        newlyConceded += 1;
+      }
+    }
+
+    state.sparring.messages.push({
+      role: 'them',
+      conceded: concededIds.length > 0,
+      badge: concededIds.length > 0 ? `✓ CONCEDED ${concededIds.join(', ')}` : data.toneLabel,
+      text: data.counterpartyReply
+    });
+
+    if (newlyConceded > 0) {
+      showToast(`🎉 Counterparty conceded ${concededIds.join(', ')} live! Fairness & Savings updated!`);
+      jumpToClause(concededIds[0]);
+    }
+    renderScorecard();
+    renderDocumentPane();
+  } catch (err) {
+    showToast(`Sparring error: ${err.message}`);
+  } finally {
+    state.sparring.busy = false;
+    renderRightPane();
   }
 }
 
@@ -569,6 +741,21 @@ async function runAudit(extraPayload = null) {
     state.audit = data;
     state.acceptedIds.clear();
     state.selectedClauseId = data.findings[0]?.clauseId || null;
+    state.sparring = {
+      leverage: 35,
+      voiceReplies: false,
+      busy: false,
+      messages: [
+        {
+          role: 'them',
+          badge: 'OPENING STANCE',
+          text: `"Look, ${data.title} is our standard template—everyone signs it as-is. Which specific clause are you pushing back on?"`
+        }
+      ],
+      coachTip: data.findings[0]
+        ? `Target ${data.findings[0].clauseId} (${data.findings[0].title}) first — cite the legal benchmark & offer a 1-page addendum.`
+        : 'All clauses look balanced!'
+    };
     renderScorecard();
     renderDocumentPane();
     renderRightPane();
@@ -1075,7 +1262,7 @@ async function init() {
   } else if (state.selectedId !== 'custom') {
     await runAudit();
     const tab = params.get('tab');
-    if (tab && ['traps', 'simulator', 'negotiate'].includes(tab)) setTab(tab);
+    if (tab && ['traps', 'simulator', 'sparring', 'negotiate'].includes(tab)) setTab(tab);
     if (params.get('accept') === '3' && state.audit) {
       state.audit.findings.slice(0, 3).forEach((f) => state.acceptedIds.add(f.id));
       renderScorecard();

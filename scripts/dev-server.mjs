@@ -8,6 +8,7 @@ import path from 'node:path';
 import auditHandler from '../api/audit.js';
 import evalResultsHandler from '../api/eval-results.js';
 import fetchTermsHandler from '../api/fetch-terms.js';
+import negotiateHandler from '../api/negotiate.js';
 
 const ROOT = process.cwd();
 const PORT = Number(process.env.PORT || 3020);
@@ -50,6 +51,10 @@ const server = http.createServer(async (req, res) => {
   }
   if (pathname === '/api/fetch-terms') {
     await fetchTermsHandler(req, res);
+    return;
+  }
+  if (pathname === '/api/negotiate') {
+    await negotiateHandler(req, res);
     return;
   }
 
