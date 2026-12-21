@@ -106,34 +106,42 @@ export default async function handler(req, res) {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 26000);
+  const timeout = setTimeout(() => controller.abort(), 25000);
+  const RETRYABLE = new Set([429, 500, 502, 503, 504]);
 
   try {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const upstream = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              {
-                text: `Read the following contract safety verdict clearly, smoothly, and naturally at a crisp conversational pace:\n\n${text}`
-              }
-            ]
-          }
-        ],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: voice }
+    const payloadBody = JSON.stringify({
+      contents: [
+        {
+          parts: [
+            {
+              text: `Read this contract safety verdict clearly and naturally:\n\n${text}`
             }
+          ]
+        }
+      ],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName: voice }
           }
         }
-      })
+      }
     });
+
+    let upstream = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      upstream = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: payloadBody
+      });
+      if (upstream.ok || !RETRYABLE.has(upstream.status) || attempt === 1) break;
+      await new Promise((r) => setTimeout(r, 900));
+    }
 
     if (!upstream.ok) {
       const errText = await upstream.text().catch(() => '');
