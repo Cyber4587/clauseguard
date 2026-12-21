@@ -10,6 +10,7 @@ import {
 } from '../engine/clause-rules.js';
 import { auditContract } from '../engine/analyzer.js';
 import { validatePublicTermsUrl } from '../api/fetch-terms.js';
+import { pcmToWav } from '../api/speak.js';
 
 test('splitIntoClauses extracts numbered clauses cleanly for all 6 contracts', () => {
   for (const c of CONTRACTS) {
@@ -98,4 +99,14 @@ test('Live Terms URL scanner SSRF guard blocks localhost, private IPs, and non-h
   for (const bad of ['http://localhost:3000', 'http://127.0.0.1', 'http://169.254.169.254/latest', 'http://10.0.0.1', 'file:///etc/passwd']) {
     assert.equal(validatePublicTermsUrl(bad).ok, false, `Must block SSRF: ${bad}`);
   }
+});
+
+test('Despina TTS pcmToWav wraps 24kHz 16-bit mono PCM in a valid RIFF/WAVE header', () => {
+  const pcm = Buffer.alloc(4800, 0x12);
+  const wav = pcmToWav(pcm, 24000, 1, 16);
+  assert.equal(wav.length, 44 + 4800);
+  assert.equal(wav.subarray(0, 4).toString('ascii'), 'RIFF');
+  assert.equal(wav.subarray(8, 12).toString('ascii'), 'WAVE');
+  assert.equal(wav.readUInt32LE(24), 24000);
+  assert.equal(wav.readUInt32LE(40), 4800);
 });

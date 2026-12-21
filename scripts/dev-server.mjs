@@ -9,6 +9,7 @@ import auditHandler from '../api/audit.js';
 import evalResultsHandler from '../api/eval-results.js';
 import fetchTermsHandler from '../api/fetch-terms.js';
 import negotiateHandler from '../api/negotiate.js';
+import speakHandler from '../api/speak.js';
 
 const ROOT = process.cwd();
 const PORT = Number(process.env.PORT || 3020);
@@ -55,6 +56,10 @@ const server = http.createServer(async (req, res) => {
   }
   if (pathname === '/api/negotiate') {
     await negotiateHandler(req, res);
+    return;
+  }
+  if (pathname === '/api/speak') {
+    await speakHandler(req, res);
     return;
   }
 

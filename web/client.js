@@ -1156,35 +1156,96 @@ customLawInput?.addEventListener('keydown', (e) => {
   }
 });
 
-// --- 1-Click Speak Verdict Aloud (Browser SpeechSynthesis) ---
+// --- 1-Click Speak Verdict Aloud (Gemini Despina Neural Voice + Browser Fallback) ---
 let speaking = false;
-speakBtn?.addEventListener('click', () => {
+let speakAbort = null;
+let currentSpeakAudio = null;
+const speakAudioCache = new Map();
+
+function stopSpeaking() {
+  if (speakAbort) {
+    speakAbort.abort();
+    speakAbort = null;
+  }
+  if (currentSpeakAudio) {
+    currentSpeakAudio.pause();
+    currentSpeakAudio.currentTime = 0;
+    currentSpeakAudio = null;
+  }
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+  speaking = false;
+  if (speakBtnText) speakBtnText.textContent = 'Speak Verdict';
+}
+
+function speakWithBrowserFallback(speechText) {
   if (!('speechSynthesis' in window)) {
-    showToast('Voice synthesis not supported in this browser');
+    stopSpeaking();
+    showToast('Voice playback unavailable in this browser');
     return;
   }
+  const utt = new SpeechSynthesisUtterance(speechText);
+  utt.rate = 1.03;
+  utt.onend = () => stopSpeaking();
+  utt.onerror = () => stopSpeaking();
+  speaking = true;
+  if (speakBtnText) speakBtnText.textContent = 'Stop Voice';
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utt);
+}
+
+speakBtn?.addEventListener('click', async () => {
   if (speaking) {
-    window.speechSynthesis.cancel();
-    speaking = false;
-    if (speakBtnText) speakBtnText.textContent = 'Speak Verdict';
+    stopSpeaking();
     return;
   }
   if (!state.audit) {
     showToast('Run an audit first to hear the verdict');
     return;
   }
+
   const exp = getLiveExposure();
   const speechText = `ClauseGuard verdict for ${state.audit.title}. Fairness score is ${exp.fairnessScore} out of 100. Hidden dollar exposure is ${exp.currentExposureUsd} dollars across ${exp.totalFindings} flagged traps. ${state.audit.plainEnglishVerdict}`;
-  const utt = new SpeechSynthesisUtterance(speechText);
-  utt.rate = 1.04;
-  utt.onend = () => {
-    speaking = false;
-    if (speakBtnText) speakBtnText.textContent = 'Speak Verdict';
-  };
+
   speaking = true;
-  if (speakBtnText) speakBtnText.textContent = 'Stop Voice';
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utt);
+  if (speakBtnText) speakBtnText.textContent = 'Despina...';
+
+  try {
+    let audioUrl = speakAudioCache.get(speechText);
+    if (!audioUrl) {
+      speakAbort = new AbortController();
+      const res = await fetch('/api/speak', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: speakAbort.signal,
+        body: JSON.stringify({ text: speechText, voice: 'Despina' })
+      });
+      speakAbort = null;
+
+      if (!res.ok) {
+        throw new Error(`Despina TTS HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      audioUrl = URL.createObjectURL(blob);
+      speakAudioCache.set(speechText, audioUrl);
+    }
+
+    if (!speaking) return; // User cancelled while loading
+
+    const audio = new Audio(audioUrl);
+    currentSpeakAudio = audio;
+    audio.onended = () => stopSpeaking();
+    audio.onerror = () => {
+      speakWithBrowserFallback(speechText);
+    };
+    if (speakBtnText) speakBtnText.textContent = 'Stop Despina';
+    showToast('Speaking verdict with Gemini Despina voice');
+    await audio.play();
+  } catch (err) {
+    if (err?.name === 'AbortError') return;
+    speakWithBrowserFallback(speechText);
+  }
 });
 
 inspectorBtn.addEventListener('click', () => {
