@@ -109,6 +109,28 @@
       <button type="button" class="mini-btn" id="narratorStopBtn">Dismiss</button>
     </div>
 
+    <!-- High-Visibility Scan Result Spotlight Banner -->
+    <section class="scan-result-banner" id="scanResultBanner" hidden aria-live="polite">
+      <div class="scan-result-main">
+        <span class="scan-result-pill" id="scanResultPill">X-RAY COMPLETE</span>
+        <div class="scan-result-copy">
+          <strong id="scanResultHeadline">4 Hidden Traps Found — $2,950 at Risk</strong>
+          <p id="scanResultSub">Plain-English redlines and negotiation scripts are ready below.</p>
+        </div>
+      </div>
+      <div class="scan-result-actions">
+        <button type="button" class="mini-btn" id="bannerSpeakBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+          Hear Verdict
+        </button>
+        <button type="button" class="primary-btn" id="bannerFixBtn" style="padding:7px 13px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.7l-5 3.6 1.9 5.7L12 16.4 7.1 20 9 14.3 4 10.7l6.1-1.9L12 3z"></path></svg>
+          <span id="bannerFixText">Auto-Fix All</span>
+        </button>
+        <button type="button" class="mini-btn" id="bannerDismissBtn" aria-label="Dismiss scan banner">✕</button>
+      </div>
+    </section>
+
     <!-- Live 60fps Financial Exposure & Fairness Scorecard -->
     <section class="score-strip" aria-label="Live Fairness and Financial Exposure Scorecard">
       <div class="score-card">
@@ -222,6 +244,31 @@
   <section id="printAddendumSheet" class="print-only" aria-hidden="true"></section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 2027 Cinematic Live X-Ray Scan HUD Overlay -->
+  <div class="scan-overlay" id="scanOverlay" aria-hidden="true" role="status" aria-live="assertive">
+    <div class="scan-hud-card">
+      <div class="scan-radar-box">
+        <div class="scan-laser-line"></div>
+        <svg class="scan-shield-icon" width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <line x1="7" y1="12" x2="17" y2="12"></line>
+        </svg>
+      </div>
+      <div class="scan-hud-badge">
+        <span class="scan-live-dot"></span>
+        <span>LIVE AI X-RAY ACTIVE</span>
+        <span class="scan-timer" id="scanHudTimer">0.0s</span>
+      </div>
+      <h2 class="scan-hud-title" id="scanHudTitle">SCANNING CONTRACT...</h2>
+      <p class="scan-hud-sub" id="scanHudSub">Extracting clauses and checking statutory fee traps</p>
+      <div class="scan-steps" id="scanHudSteps">
+        <div class="scan-step active" data-step="0"><span>1</span> Reading Document</div>
+        <div class="scan-step" data-step="1"><span>2</span> Detecting Traps</div>
+        <div class="scan-step" data-step="2"><span>3</span> Calculating $ Risk</div>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="/web/client.js"></script>
 </body>

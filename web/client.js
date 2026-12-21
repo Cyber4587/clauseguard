@@ -53,6 +53,108 @@ const photoInput = document.getElementById('photoInput');
 const autopilotBtn = document.getElementById('autopilotBtn');
 const inspectorBtn = document.getElementById('inspectorBtn');
 const inspectorDrawer = document.getElementById('inspectorDrawer');
+const scanOverlay = document.getElementById('scanOverlay');
+const scanHudTitle = document.getElementById('scanHudTitle');
+const scanHudSub = document.getElementById('scanHudSub');
+const scanHudTimer = document.getElementById('scanHudTimer');
+const scanHudSteps = document.getElementById('scanHudSteps');
+const scanResultBanner = document.getElementById('scanResultBanner');
+const scanResultPill = document.getElementById('scanResultPill');
+const scanResultHeadline = document.getElementById('scanResultHeadline');
+const scanResultSub = document.getElementById('scanResultSub');
+const bannerSpeakBtn = document.getElementById('bannerSpeakBtn');
+const bannerFixBtn = document.getElementById('bannerFixBtn');
+const bannerFixText = document.getElementById('bannerFixText');
+const bannerDismissBtn = document.getElementById('bannerDismissBtn');
+
+let scanHudInterval = null;
+let scanHudStepTimers = [];
+
+function showScanHud(title, sub) {
+  if (!scanOverlay) return;
+  if (scanHudTitle) scanHudTitle.textContent = title || 'SCANNING CONTRACT...';
+  if (scanHudSub) scanHudSub.textContent = sub || 'Extracting clauses and checking hidden fee traps';
+  const started = performance.now();
+  if (scanHudTimer) scanHudTimer.textContent = '0.0s';
+
+  clearInterval(scanHudInterval);
+  scanHudStepTimers.forEach(clearTimeout);
+  scanHudStepTimers = [];
+
+  const steps = scanHudSteps ? Array.from(scanHudSteps.querySelectorAll('.scan-step')) : [];
+  steps.forEach((s, i) => {
+    s.classList.remove('active', 'done');
+    if (i === 0) s.classList.add('active');
+  });
+
+  scanHudStepTimers.push(
+    setTimeout(() => {
+      if (steps[0]) { steps[0].classList.remove('active'); steps[0].classList.add('done'); }
+      if (steps[1]) steps[1].classList.add('active');
+    }, 450),
+    setTimeout(() => {
+      if (steps[1]) { steps[1].classList.remove('active'); steps[1].classList.add('done'); }
+      if (steps[2]) steps[2].classList.add('active');
+    }, 1150)
+  );
+
+  scanHudInterval = setInterval(() => {
+    if (scanHudTimer) scanHudTimer.textContent = `${((performance.now() - started) / 1000).toFixed(1)}s`;
+  }, 100);
+
+  scanOverlay.classList.add('open');
+  scanOverlay.setAttribute('aria-hidden', 'false');
+}
+
+function hideScanHud() {
+  clearInterval(scanHudInterval);
+  scanHudInterval = null;
+  scanHudStepTimers.forEach(clearTimeout);
+  scanHudStepTimers = [];
+  if (!scanOverlay) return;
+  scanOverlay.classList.remove('open');
+  scanOverlay.setAttribute('aria-hidden', 'true');
+}
+
+function showScanResultBanner(scrollIntoView = true) {
+  if (!scanResultBanner || !state.audit) return;
+  const exp = getLiveExposure();
+  const isSafe = exp.currentExposureUsd === 0;
+  scanResultBanner.classList.toggle('safe', isSafe);
+  if (scanResultPill) {
+    scanResultPill.textContent = isSafe ? 'ALL CLEAR' : 'X-RAY COMPLETE';
+  }
+  if (scanResultHeadline) {
+    scanResultHeadline.textContent = isSafe
+      ? `${state.audit.title} — All Traps Neutralized ($0 at Risk)`
+      : `${state.audit.title} — ${exp.totalFindings} Hidden Trap${exp.totalFindings === 1 ? '' : 's'} Found ($${exp.currentExposureUsd.toLocaleString('en-US')} at Risk)`;
+  }
+  if (scanResultSub) {
+    scanResultSub.textContent = isSafe
+      ? `Fairness score jumped to ${exp.fairnessScore}/100. Print your 1-page addendum or hear Despina's verdict.`
+      : `Fairness score: ${exp.fairnessScore}/100 · Audited in ${(state.audit.metrics.totalMs / 1000).toFixed(2)}s · Click Auto-Fix All or Hear Verdict.`;
+  }
+  if (bannerFixText) {
+    bannerFixText.textContent = isSafe ? 'Print Addendum' : 'Auto-Fix All';
+  }
+  scanResultBanner.hidden = false;
+  if (scrollIntoView) {
+    scanResultBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+bannerSpeakBtn?.addEventListener('click', () => speakBtn?.click());
+bannerFixBtn?.addEventListener('click', () => {
+  const exp = getLiveExposure();
+  if (exp.currentExposureUsd === 0) {
+    printFormalAddendum();
+  } else {
+    acceptAllBtn?.click();
+  }
+});
+bannerDismissBtn?.addEventListener('click', () => {
+  if (scanResultBanner) scanResultBanner.hidden = true;
+});
 const inspectorContent = document.getElementById('inspectorContent');
 const narratorStrip = document.getElementById('narratorStrip');
 const narratorBadge = document.getElementById('narratorBadge');
@@ -718,7 +820,7 @@ async function sendSparringMove(userMessage) {
 }
 
 // --- API Audit Call ---
-async function runAudit(extraPayload = null) {
+async function runAudit(extraPayload = null, options = {}) {
   if (state.loading) return;
   state.loading = true;
   auditBtn.disabled = true;
@@ -740,6 +842,19 @@ async function runAudit(extraPayload = null) {
     customJurisdiction: state.customJurisdiction
   };
 
+  const silent = Boolean(options?.silent);
+  const hudStarted = performance.now();
+  if (!silent) {
+    const isPhoto = Boolean(payload.imageBase64 || (payload.imagesBase64 && payload.imagesBase64.length));
+    const hudTitle = isPhoto
+      ? 'X-RAYING PAPER / PHOTO CONTRACT...'
+      : payload.title
+      ? 'AUDITING SCANNED CONTRACT...'
+      : 'RUNNING AI CONTRACT X-RAY...';
+    const hudSub = payload.title || getContractById(state.selectedId)?.title || 'Checking hidden fee traps & legal fairness';
+    showScanHud(hudTitle, hudSub);
+  }
+
   try {
     const res = await fetch('/api/audit', {
       method: 'POST',
@@ -755,6 +870,10 @@ async function runAudit(extraPayload = null) {
     }
     if (!res.ok || !data.ok) {
       throw new Error(data.error || `Audit failed (HTTP ${res.status})`);
+    }
+    if (!silent) {
+      const elapsed = performance.now() - hudStarted;
+      if (elapsed < 650) await new Promise((r) => setTimeout(r, 650 - elapsed));
     }
     state.audit = data;
     state.acceptedIds.clear();
@@ -777,10 +896,14 @@ async function runAudit(extraPayload = null) {
     renderScorecard();
     renderDocumentPane();
     renderRightPane();
+    if (!silent) {
+      showScanResultBanner(true);
+    }
     showToast(`Detected ${data.findings.length} contract trap(s) in ${(data.metrics.totalMs / 1000).toFixed(2)}s`);
   } catch (err) {
     showToast(`Error: ${err.message}`);
   } finally {
+    if (!silent) hideScanHud();
     state.loading = false;
     auditBtn.disabled = false;
     auditBtnText.textContent = 'Run X-Ray Audit';
@@ -1029,6 +1152,7 @@ acceptAllBtn.addEventListener('click', () => {
   renderScorecard();
   renderDocumentPane();
   renderRightPane();
+  showScanResultBanner(true);
 });
 
 autopilotBtn.addEventListener('click', runAutopilotTour);
@@ -1105,6 +1229,7 @@ scanTermsBtn?.addEventListener('click', async () => {
   }
   scanTermsBtn.disabled = true;
   scanTermsBtn.textContent = 'Scanning...';
+  showScanHud('SCANNING LIVE TERMS URL...', url);
   try {
     const r = await fetch('/api/fetch-terms', {
       method: 'POST',
@@ -1116,9 +1241,10 @@ scanTermsBtn?.addEventListener('click', async () => {
     state.selectedId = 'custom';
     state.custom = { title: data.title, counterparty: data.counterparty, baseValueUsd: 1200, text: data.extractedText };
     renderPresetStrip();
-    showToast(`Extracted terms from ${data.counterparty} — running X-Ray Audit!`);
+    hideScanHud();
     await runAudit({ title: data.title, counterparty: data.counterparty, customText: data.extractedText, baseValueUsd: 1200 });
   } catch (err) {
+    hideScanHud();
     showToast(`URL scan error: ${err.message}`);
   } finally {
     scanTermsBtn.disabled = false;
@@ -1236,33 +1362,49 @@ speakBtn?.addEventListener('click', async () => {
       ? `Here's your ClauseGuard verdict for ${state.audit.title}. ... Right now, the fairness score is ${exp.fairnessScore} out of 100. We found ${exp.totalFindings} hidden traps, totaling ${dollarsFormatted} dollars at risk. ... ${verdictShort}`.slice(0, 320)
       : `Great news on ${state.audit.title}. ... Your fairness score is now ${exp.fairnessScore} out of 100, with zero dollars in hidden fee traps left. ... You're ready to print your fair addendum and sign with confidence.`;
 
+  const PREBAKED_DESPINA = new Set(['student-lease', 'freelance-dev', 'saas-membership']);
+  const prebakedKey =
+    exp.currentExposureUsd === 0
+      ? 'all-fixed'
+      : state.acceptedIds.size === 0 && PREBAKED_DESPINA.has(state.selectedId)
+      ? state.selectedId
+      : null;
+
   speaking = true;
-  if (speakBtnText) speakBtnText.textContent = 'Despina...';
+  if (speakBtnText) speakBtnText.textContent = prebakedKey ? 'Stop Despina' : 'Despina...';
 
   try {
-    let wavBytes = speakBufferCache.get(speechText);
-    if (!wavBytes) {
+    const cacheKey = prebakedKey ? `prebaked:${prebakedKey}` : speechText;
+    let audioBytes = speakBufferCache.get(cacheKey);
+    if (!audioBytes) {
       speakAbort = new AbortController();
-      const res = await fetch('/api/speak', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: speakAbort.signal,
-        body: JSON.stringify({ text: speechText, voice: 'Despina' })
-      });
+      let res;
+      if (prebakedKey) {
+        res = await fetch(`/assets/audio/despina-${prebakedKey}.mp3`, { signal: speakAbort.signal });
+      }
+      if (!res || !res.ok) {
+        if (speakBtnText) speakBtnText.textContent = 'Despina...';
+        res = await fetch('/api/speak', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: speakAbort.signal,
+          body: JSON.stringify({ text: speechText, voice: 'Despina' })
+        });
+      }
       speakAbort = null;
 
       if (!res.ok) {
         throw new Error(`Despina TTS HTTP ${res.status}`);
       }
-      wavBytes = await res.arrayBuffer();
-      speakBufferCache.set(speechText, wavBytes);
+      audioBytes = await res.arrayBuffer();
+      speakBufferCache.set(cacheKey, audioBytes);
     }
 
     if (!speaking) return; // User cancelled while loading
 
     if (audioCtx) {
       if (audioCtx.state === 'suspended') await audioCtx.resume();
-      const audioBuffer = await audioCtx.decodeAudioData(wavBytes.slice(0));
+      const audioBuffer = await audioCtx.decodeAudioData(audioBytes.slice(0));
       if (!speaking) return;
       const source = audioCtx.createBufferSource();
       source.buffer = audioBuffer;
@@ -1275,7 +1417,8 @@ speakBtn?.addEventListener('click', async () => {
       showToast('Speaking verdict with Gemini Despina voice');
       source.start(0);
     } else {
-      const blobUrl = URL.createObjectURL(new Blob([wavBytes], { type: 'audio/wav' }));
+      const mime = prebakedKey ? 'audio/mpeg' : 'audio/wav';
+      const blobUrl = URL.createObjectURL(new Blob([audioBytes], { type: mime }));
       const audio = new Audio(blobUrl);
       audio.onended = () => {
         URL.revokeObjectURL(blobUrl);
@@ -1441,7 +1584,7 @@ async function init() {
   if (params.get('tour') === '1') {
     await runAutopilotTour();
   } else if (state.selectedId !== 'custom') {
-    await runAudit();
+    await runAudit(null, { silent: true });
     const tab = params.get('tab');
     if (tab && ['traps', 'simulator', 'sparring', 'negotiate'].includes(tab)) setTab(tab);
     if (params.get('accept') === '3' && state.audit) {
