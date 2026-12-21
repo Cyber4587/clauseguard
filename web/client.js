@@ -54,6 +54,9 @@ const speakBtn = document.getElementById('speakBtn');
 const speakBtnText = document.getElementById('speakBtnText');
 const autoMoveBtn = document.getElementById('autoMoveBtn');
 const autoMoveText = document.getElementById('autoMoveText');
+const toolsMenuBtn = document.getElementById('toolsMenuBtn');
+const toolsPopover = document.getElementById('toolsPopover');
+const toggleScanDockBtn = document.getElementById('toggleScanDockBtn');
 const smartDropZone = document.getElementById('smartDropZone');
 const termsUrlInput = document.getElementById('termsUrlInput');
 const scanTermsBtn = document.getElementById('scanTermsBtn');
@@ -166,9 +169,51 @@ autoMoveBtn?.addEventListener('click', () => {
     localStorage.setItem('clauseguard_automove', state.autoMove ? 'on' : 'off');
   } catch {}
   syncAutoMoveUi();
+
+toolsMenuBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const willOpen = toolsPopover.hidden;
+  toolsPopover.hidden = !willOpen;
+  toolsMenuBtn.setAttribute('aria-expanded', String(willOpen));
+});
+document.addEventListener('click', (e) => {
+  if (toolsPopover && !toolsPopover.hidden && !toolsPopover.contains(e.target) && e.target !== toolsMenuBtn) {
+    toolsPopover.hidden = true;
+    toolsMenuBtn?.setAttribute('aria-expanded', 'false');
+  }
+});
+
+toggleScanDockBtn?.addEventListener('click', () => {
+  if (!smartDropZone) return;
+  const willOpen = smartDropZone.hidden;
+  smartDropZone.hidden = !willOpen;
+  toggleScanDockBtn.setAttribute('aria-expanded', String(willOpen));
+  toggleScanDockBtn.classList.toggle('is-on', willOpen);
+});
   showToast(state.autoMove ? 'Auto-Move ON — smooth auto-scroll active' : 'Auto-Move OFF — manual scroll control');
 });
 syncAutoMoveUi();
+
+toolsMenuBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const willOpen = toolsPopover.hidden;
+  toolsPopover.hidden = !willOpen;
+  toolsMenuBtn.setAttribute('aria-expanded', String(willOpen));
+});
+document.addEventListener('click', (e) => {
+  if (toolsPopover && !toolsPopover.hidden && !toolsPopover.contains(e.target) && e.target !== toolsMenuBtn) {
+    toolsPopover.hidden = true;
+    toolsMenuBtn?.setAttribute('aria-expanded', 'false');
+  }
+});
+
+toggleScanDockBtn?.addEventListener('click', () => {
+  if (!smartDropZone) return;
+  const willOpen = smartDropZone.hidden;
+  smartDropZone.hidden = !willOpen;
+  toggleScanDockBtn.setAttribute('aria-expanded', String(willOpen));
+  toggleScanDockBtn.classList.toggle('is-on', willOpen);
+});
 
 bannerSpeakBtn?.addEventListener('click', () => speakBtn?.click());
 bannerFixBtn?.addEventListener('click', () => {
@@ -933,7 +978,7 @@ async function runAudit(extraPayload = null, options = {}) {
     if (!silent) hideScanHud();
     state.loading = false;
     auditBtn.disabled = false;
-    auditBtnText.textContent = 'Run X-Ray Audit';
+    auditBtnText.textContent = 'Run X-Ray';
   }
 }
 
@@ -1231,6 +1276,25 @@ photoInput.addEventListener('change', async () => {
   const file = photoInput.files?.[0];
   if (file) await handleUploadedFile(file);
   photoInput.value = '';
+});
+
+// Global drag-and-drop onto page auto-opens the Scan Dock
+window.addEventListener('dragover', (e) => {
+  if (e.dataTransfer?.types?.includes('Files')) {
+    e.preventDefault();
+    if (smartDropZone && smartDropZone.hidden) {
+      smartDropZone.hidden = false;
+      smartDropZone.classList.add('drag-over');
+    }
+  }
+});
+window.addEventListener('drop', async (e) => {
+  const file = e.dataTransfer?.files?.[0];
+  if (file) {
+    e.preventDefault();
+    smartDropZone?.classList.remove('drag-over');
+    await handleUploadedFile(file);
+  }
 });
 
 if (smartDropZone) {

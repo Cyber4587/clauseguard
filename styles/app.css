@@ -1634,6 +1634,74 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
 }
 
+/* Decluttered Spacious 2027 Layout & Tools Popover */
+.workspace {
+  padding: 18px 24px 36px;
+}
+.command-bar {
+  margin-bottom: 14px;
+  gap: 12px;
+}
+.smart-drop-bar {
+  margin-bottom: 14px;
+  animation: bannerPop 180ms var(--ease-out);
+}
+.score-strip {
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.score-card {
+  padding: 12px 15px;
+}
+.split-grid {
+  gap: 16px;
+}
+.tools-menu-wrap {
+  position: relative;
+}
+.icon-only-btn {
+  padding: 7px 10px;
+}
+.tools-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: rgba(11, 16, 29, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tools-popover[hidden] {
+  display: none;
+}
+.tools-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background 140ms var(--ease-out);
+}
+.tools-item:hover {
+  background: rgba(148, 163, 184, 0.12);
+}
+
 .automove-btn.is-on {
   border-color: rgba(16, 185, 129, 0.52);
   background: rgba(16, 185, 129, 0.12);
