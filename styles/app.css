@@ -27,7 +27,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .topbar {
   height: 56px;
   padding: 0 22px;
-  background: rgba(251, 249, 245, 0.94);
+  background: rgba(9, 13, 22, 0.92);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -36,7 +36,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   position: sticky;
   top: 0;
   z-index: 30;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
 }
 
 .topbar-left {
@@ -121,9 +121,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   font-weight: 600;
 }
 .autopilot-btn:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: #dbeafe;
-  color: var(--accent-hover);
+  border-color: var(--accent-hover);
+  background: rgba(59, 130, 246, 0.24);
+  color: #dbeafe;
 }
 
 .primary-btn {
@@ -139,7 +139,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   font-weight: 600;
   cursor: pointer;
   transition: all 150ms var(--ease-out);
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.32);
 }
 .primary-btn:hover:not(:disabled) {
   background: var(--accent-hover);
@@ -196,9 +196,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   color: var(--ink);
 }
 .preset-chip.active {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--accent-soft);
+  border-color: var(--accent);
   color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.25);
 }
 
 .command-actions {
@@ -226,8 +227,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 }
 .auto-fix-btn:hover:not(:disabled) {
   border-color: var(--success);
-  background: #d1fae5;
-  color: #065f46;
+  background: rgba(16, 185, 129, 0.24);
+  color: #a7f3d0;
 }
 
 .smart-drop-bar {
@@ -527,9 +528,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   padding: 14px 16px;
 }
 
-/* Editorial Document Sheet */
+/* Document Sheet */
 .doc-sheet-body {
-  background: #ffffff;
+  background: #0d1320;
   padding: 18px 20px;
 }
 
@@ -592,10 +593,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   padding: 1.5px 7px;
   border-radius: 99px;
 }
-.sev-tag.CRITICAL { background: var(--danger); color: #ffffff; }
-.sev-tag.HIGH { background: var(--warning); color: #ffffff; }
-.sev-tag.MEDIUM { background: var(--accent); color: #ffffff; }
-.sev-tag.FIXED { background: var(--success); color: #ffffff; }
+.sev-tag.CRITICAL { background: #dc2626; color: #ffffff; }
+.sev-tag.HIGH { background: #d97706; color: #090d16; }
+.sev-tag.MEDIUM { background: #2563eb; color: #ffffff; }
+.sev-tag.FIXED { background: #059669; color: #ffffff; }
 
 .clause-text {
   margin: 0;
@@ -615,17 +616,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   margin-top: 8px;
 }
 .diff-del {
-  background: #fee2e2;
-  color: #991b1b;
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
   text-decoration: line-through;
-  padding: 1px 3px;
+  padding: 1px 4px;
   border-radius: 3px;
 }
 .diff-add {
-  background: #d1fae5;
-  color: #065f46;
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
   font-weight: 500;
-  padding: 1px 3px;
+  padding: 1px 4px;
   border-radius: 3px;
 }
 
@@ -666,7 +667,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 }
 .trap-card.accepted {
   border-color: var(--success-border);
-  background: #f9fefb;
+  background: rgba(16, 185, 129, 0.06);
 }
 
 .trap-head {
@@ -958,8 +959,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   position: fixed;
   bottom: 20px;
   right: 20px;
-  background: var(--ink);
-  color: #ffffff;
+  background: #1e293b;
+  border: 1px solid var(--accent-border);
+  color: #f8fafc;
   padding: 10px 14px;
   border-radius: var(--radius-sm);
   font-size: 12.5px;
