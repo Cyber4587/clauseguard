@@ -1,0 +1,253 @@
+/**
+ * ClauseGuard — Hybrid Multimodal AI + Deterministic Contract Auditor
+ * Combines 12 deterministic statutory/fee-trap rules with live Gemini structured reasoning
+ * (text or uploaded photo/screenshot), grounded clause citations, and negotiation packet synthesis.
+ */
+
+import crypto from 'node:crypto';
+import { getContractById } from './contracts.js';
+import { detectDeterministicTraps, computeFinancialExposure } from './clause-rules.js';
+import { callGeminiStructured, isDemoModeEnabled } from './gemini.js';
+
+const OCR_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    title: { type: 'STRING' },
+    counterparty: { type: 'STRING' },
+    extractedText: { type: 'STRING' },
+    estimatedBaseValueUsd: { type: 'INTEGER' }
+  },
+  required: ['title', 'extractedText']
+};
+
+const AUDIT_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    plainEnglishVerdict: { type: 'STRING' },
+    topWarning: { type: 'STRING' },
+    extraSemanticTraps: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          clauseId: { type: 'STRING' },
+          title: { type: 'STRING' },
+          severity: { type: 'STRING' },
+          category: { type: 'STRING' },
+          whyRisky: { type: 'STRING' },
+          estimatedExposureUsd: { type: 'INTEGER' },
+          fairRewrite: { type: 'STRING' }
+        },
+        required: ['clauseId', 'title', 'severity', 'whyRisky', 'fairRewrite']
+      }
+    },
+    negotiationEmailSubject: { type: 'STRING' },
+    negotiationEmailBody: { type: 'STRING' },
+    pushbackCounters: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          theySay: { type: 'STRING' },
+          youReply: { type: 'STRING' }
+        },
+        required: ['theySay', 'youReply']
+      }
+    }
+  },
+  required: ['plainEnglishVerdict', 'topWarning', 'negotiationEmailSubject', 'negotiationEmailBody', 'pushbackCounters']
+};
+
+function buildFallbackNegotiation(title, counterparty, findings, exposure) {
+  const bullets = findings
+    .slice(0, 5)
+    .map((f) => `- Clause ${f.clauseId} (${f.title}): Please update to standard fair terms — ${f.fairRewrite}`)
+    .join('\n');
+
+  return {
+    plainEnglishVerdict:
+      findings.length > 0
+        ? `Do not sign as-is. ClauseGuard detected ${findings.length} predatory or high-risk clause(s) creating ~$${exposure.rawExposureUsd.toLocaleString()} in hidden financial exposure.`
+        : 'No major predatory clauses detected in this document.',
+    topWarning: findings[0]
+      ? `Highest risk in ${findings[0].clauseId}: ${findings[0].title} — ${findings[0].whyRisky}`
+      : 'Baseline terms appear balanced.',
+    negotiationEmailSubject: `Proposed Standard Redlines — ${title}`,
+    negotiationEmailBody: `Hi ${counterparty || 'Team'},\n\nThank you for sending over ${title}. I'm excited to move forward once we align a few non-standard clauses with standard market terms:\n\n${bullets}\n\nI've attached the clean redlined wording for each clause. Once updated, I'm ready to sign immediately.\n\nBest regards,\n[Your Name]`,
+    pushbackCounters: [
+      {
+        theySay: '"This is our standard boilerplate — everyone signs it."',
+        youReply: '"I understand it’s a template; these specific edits only bring liability, fees, and renewal notice in line with standard market law so both sides are protected."'
+      },
+      {
+        theySay: '"We can’t change our legal template."',
+        youReply: '"No problem — we can keep the base template intact and attach a short 1-page Addendum overriding just these flagged clauses."'
+      }
+    ]
+  };
+}
+
+export async function auditContract(input = {}) {
+  const startedAt = performance.now();
+  const auditId = `aud_${crypto.randomBytes(4).toString('hex')}`;
+  const demoMode = isDemoModeEnabled(input.demoMode);
+
+  const preset = input.contractId ? getContractById(input.contractId) : null;
+  let title = input.title || preset?.title || 'Uploaded Contract Audit';
+  let counterparty = input.counterparty || preset?.counterparty || 'Counterparty';
+  let category = input.category || preset?.category || 'Custom Agreement';
+  let baseValueUsd = Number(input.baseValueUsd || preset?.baseValueUsd || 1200);
+  let contractText = String(input.customText ?? preset?.text ?? '').trim();
+
+  const modelsUsed = [];
+  let llmMs = 0;
+  let usedVision = false;
+
+  // Step 1: Multimodal Vision OCR if user uploaded a photo/screenshot of a contract
+  if (!contractText && input.imageBase64) {
+    usedVision = true;
+    const ocrRes = demoMode
+      ? { ok: false }
+      : await callGeminiStructured({
+          systemInstruction:
+            'You are a legal OCR specialist. Accurately transcribe every clause from the contract image separated by blank lines (preserving clause numbers like 1., 2., 3.).',
+          userPrompt: 'Extract the complete contract text from this image, plus title, counterparty, and estimated base dollar value.',
+          imageBase64: input.imageBase64,
+          mimeType: input.mimeType || 'image/jpeg',
+          responseSchema: OCR_SCHEMA,
+          timeoutMs: 11000
+        });
+
+    if (ocrRes.ok && ocrRes.data?.extractedText) {
+      contractText = ocrRes.data.extractedText.trim();
+      title = ocrRes.data.title || title;
+      counterparty = ocrRes.data.counterparty || counterparty;
+      if (ocrRes.data.estimatedBaseValueUsd > 0) baseValueUsd = ocrRes.data.estimatedBaseValueUsd;
+      modelsUsed.push(ocrRes.modelUsed);
+      llmMs += ocrRes.latencyMs;
+    } else {
+      return {
+        ok: false,
+        error: 'Could not transcribe contract photo (API unavailable or blurry image). Try pasting text or selecting a preset.'
+      };
+    }
+  }
+
+  if (!contractText) {
+    return { ok: false, error: 'Provide a contract preset, pasted contract text, or a contract photo.' };
+  }
+
+  // Step 2: Deterministic 12-Rule Statutory & Fee-Trap Scan (<2ms)
+  const det = detectDeterministicTraps(contractText, baseValueUsd);
+  const validClauseIds = new Set(det.clauses.map((c) => c.id));
+  const simDefaults = { missedCancelWindow: true, lateDays: 5, earlyExitMonths: 1 };
+  const initialExposure = computeFinancialExposure(det.findings, simDefaults, []);
+
+  // Step 3: Live Gemini Semantic Deep-Audit & Counter-Negotiation Synthesis
+  const numberedClauses = det.clauses
+    .map((c) => `[${c.id}] ${c.text}`)
+    .join('\n\n')
+    .slice(0, 7500);
+
+  const aiRes = demoMode
+    ? { ok: false }
+    : await callGeminiStructured({
+        systemInstruction:
+          'You are ClauseGuard, an elite consumer-protection and contract-redline AI. Be plain-English, concise, and practical. Cite ONLY valid clause IDs (C1, C2, ...) that exist in the document. Only add extraSemanticTraps if there is a genuine risky clause NOT already in deterministicFindings.',
+        userPrompt: `Contract Title: ${title}
+Counterparty: ${counterparty}
+Valid Clause IDs: ${Array.from(validClauseIds).join(', ')}
+Deterministic Findings Already Detected:
+${JSON.stringify(det.findings.map((f) => ({ clauseId: f.clauseId, ruleId: f.ruleId, title: f.title, baseExposureUsd: f.baseExposureUsd })))}
+
+Contract Clauses:
+${numberedClauses}`,
+        responseSchema: AUDIT_SCHEMA,
+        timeoutMs: 9500
+      });
+
+  let synthesis;
+  if (aiRes.ok && aiRes.data) {
+    synthesis = aiRes.data;
+    modelsUsed.push(aiRes.modelUsed);
+    llmMs += aiRes.latencyMs;
+  } else {
+    synthesis = buildFallbackNegotiation(title, counterparty, det.findings, initialExposure);
+  }
+
+  // Merge any genuinely novel, grounded AI semantic traps (never duplicate existing clauseId+rule)
+  const mergedFindings = [...det.findings];
+  const existingClauses = new Set(det.findings.map((f) => f.clauseId));
+  let totalCitationsChecked = det.findings.length;
+  let validCitationsCount = det.findings.length;
+
+  for (const extra of synthesis.extraSemanticTraps || []) {
+    totalCitationsChecked += 1;
+    const cid = String(extra.clauseId || '').trim().toUpperCase();
+    if (!validClauseIds.has(cid)) continue;
+    validCitationsCount += 1;
+    if (existingClauses.has(cid)) continue;
+
+    const clauseObj = det.clauses.find((c) => c.id === cid);
+    mergedFindings.push({
+      id: `${cid}_AI_SEMANTIC`,
+      ruleId: 'AI_SEMANTIC_RISK',
+      clauseId: cid,
+      clauseIndex: clauseObj?.index || 1,
+      clauseHeading: clauseObj?.heading || cid,
+      originalText: clauseObj?.text || '',
+      title: extra.title,
+      severity: ['CRITICAL', 'HIGH', 'MEDIUM'].includes(String(extra.severity).toUpperCase())
+        ? String(extra.severity).toUpperCase()
+        : 'MEDIUM',
+      category: extra.category || 'Contract Risk',
+      statuteRef: 'AI Semantic Contract Fairness Audit',
+      whyRisky: extra.whyRisky,
+      baseExposureUsd: Math.max(0, Math.min(25000, Number(extra.estimatedExposureUsd || 400))),
+      simType: 'fixed',
+      unitUsd: 0,
+      fairRewrite: extra.fairRewrite,
+      source: 'gemini-semantic'
+    });
+  }
+
+  // Sort findings by clause order
+  mergedFindings.sort((a, b) => a.clauseIndex - b.clauseIndex);
+
+  const finalExposure = computeFinancialExposure(mergedFindings, simDefaults, []);
+  const groundingPct =
+    totalCitationsChecked > 0 ? Math.round((validCitationsCount / totalCitationsChecked) * 100) : 100;
+
+  return {
+    ok: true,
+    auditId,
+    contractId: preset?.id || (usedVision ? 'uploaded-photo' : 'custom-text'),
+    title,
+    counterparty,
+    category,
+    baseValueUsd,
+    usedVision,
+    mode: modelsUsed.length > 0 ? 'live-hybrid-ai' : demoMode ? 'deterministic-demo' : 'deterministic-fallback',
+    clauses: det.clauses,
+    findings: mergedFindings,
+    exposure: finalExposure,
+    plainEnglishVerdict: synthesis.plainEnglishVerdict,
+    topWarning: synthesis.topWarning,
+    negotiation: {
+      subject: synthesis.negotiationEmailSubject,
+      body: synthesis.negotiationEmailBody,
+      pushbackCounters: Array.isArray(synthesis.pushbackCounters) ? synthesis.pushbackCounters.slice(0, 4) : []
+    },
+    citationAudit: {
+      totalCitations: totalCitationsChecked,
+      validCitations: validCitationsCount,
+      groundingPct
+    },
+    metrics: {
+      totalMs: Math.round(performance.now() - startedAt),
+      deterministicMs: det.durationMs,
+      llmMs,
+      modelsUsed: Array.from(new Set(modelsUsed))
+    }
+  };
+}

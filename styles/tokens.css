@@ -1,0 +1,44 @@
+/* ClauseGuard — Editorial Warm Paper & Legal Ink Design Tokens */
+:root {
+  --bg: #fbf9f5;
+  --bg-rail: #f3efe6;
+  --surface: #ffffff;
+  --surface-subtle: #f8f6f1;
+  --surface-hover: #f1ede4;
+
+  --border: #e5dfd3;
+  --border-strong: #cfc6b4;
+
+  --ink: #16181d;
+  --ink-secondary: #3f4552;
+  --ink-muted: #6c7382;
+
+  /* Legal Cobalt Primary + Surgical Semantic Palette */
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #eff6ff;
+  --accent-border: #bfdbfe;
+
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --danger-border: #fecaca;
+
+  --warning: #b45309;
+  --warning-soft: #fffbeb;
+  --warning-border: #fde68a;
+
+  --success: #047857;
+  --success-soft: #ecfdf5;
+  --success-border: #a7f3d0;
+
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(22, 24, 29, 0.05);
+  --shadow-md: 0 8px 24px -10px rgba(22, 24, 29, 0.12);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}

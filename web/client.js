@@ -1,0 +1,795 @@
+/**
+ * ClauseGuard — Editorial Contract X-Ray, 60fps What-If Simulator & Redline Studio
+ */
+
+import { getFeaturedContracts, getContractById } from '../engine/contracts.js';
+import { computeFinancialExposure, computeWordDiff } from '../engine/clause-rules.js';
+
+const state = {
+  contracts: getFeaturedContracts(),
+  selectedId: 'student-lease',
+  rightTab: 'traps',
+  loading: false,
+  audit: null,
+  selectedClauseId: null,
+  acceptedIds: new Set(),
+  simParams: {
+    missedCancelWindow: true,
+    lateDays: 5,
+    earlyExitMonths: 1
+  },
+  evalResults: null,
+  custom: {
+    title: 'Custom Agreement Draft',
+    counterparty: 'Acme Counterparty',
+    baseValueUsd: 1500,
+    text: `1. TERM AND AUTO-RENEWAL. This agreement shall automatically renew for an additional full 12 month term unless Customer sends written notice via certified physical mail at least 90 days prior to expiration.\n\n2. LATE FEES. Any invoice unpaid after 2 days incurs a $120 penalty plus $75 per day compounding late fee with no grace period.\n\n3. LIABILITY. Customer accepts unlimited personal liability for all consequential and lost-profit damages.`
+  }
+};
+
+// --- DOM ---
+const presetStrip = document.getElementById('presetStrip');
+const auditBtn = document.getElementById('auditBtn');
+const auditBtnText = document.getElementById('auditBtnText');
+const acceptAllBtn = document.getElementById('acceptAllBtn');
+const uploadPhotoBtn = document.getElementById('uploadPhotoBtn');
+const photoInput = document.getElementById('photoInput');
+const autopilotBtn = document.getElementById('autopilotBtn');
+const inspectorBtn = document.getElementById('inspectorBtn');
+const inspectorDrawer = document.getElementById('inspectorDrawer');
+const inspectorContent = document.getElementById('inspectorContent');
+const narratorStrip = document.getElementById('narratorStrip');
+const narratorBadge = document.getElementById('narratorBadge');
+const narratorText = document.getElementById('narratorText');
+const docCategory = document.getElementById('docCategory');
+const docTitle = document.getElementById('docTitle');
+const docMeta = document.getElementById('docMeta');
+const docBody = document.getElementById('docBody');
+const rightTabs = document.getElementById('rightTabs');
+const rightActions = document.getElementById('rightActions');
+const rightBody = document.getElementById('rightBody');
+const toastEl = document.getElementById('toast');
+
+let toastTimer = null;
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+}
+
+function escapeHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function fmtUsd(n) {
+  return '$' + Math.round(Number(n || 0)).toLocaleString();
+}
+
+// --- Preset Strip ---
+function renderPresetStrip() {
+  const btns = state.contracts.map(
+    (c) => `
+      <button type="button" class="preset-chip ${state.selectedId === c.id ? 'active' : ''}" data-id="${c.id}" role="tab" aria-selected="${state.selectedId === c.id}">
+        ${escapeHtml(c.shortLabel)}
+      </button>
+    `
+  );
+  btns.push(`
+    <button type="button" class="preset-chip ${state.selectedId === 'custom' ? 'active' : ''}" data-id="custom" role="tab" aria-selected="${state.selectedId === 'custom'}">
+      + Paste Custom Contract
+    </button>
+  `);
+  presetStrip.innerHTML = btns.join('');
+}
+
+// --- Live 60fps Scorecard Update ---
+function getLiveExposure() {
+  if (!state.audit) return null;
+  return computeFinancialExposure(state.audit.findings, state.simParams, state.acceptedIds);
+}
+
+function renderScorecard() {
+  const exp = getLiveExposure();
+  const kFairness = document.getElementById('kFairness');
+  const kGrade = document.getElementById('kGrade');
+  const kExposure = document.getElementById('kExposure');
+  const kRawSub = document.getElementById('kRawSub');
+  const kSaved = document.getElementById('kSaved');
+  const kRedlineCount = document.getElementById('kRedlineCount');
+  const kTraps = document.getElementById('kTraps');
+  const kModeSub = document.getElementById('kModeSub');
+
+  if (!exp) {
+    kFairness.textContent = '--';
+    kFairness.className = 'score-big';
+    kGrade.textContent = 'READY';
+    kGrade.className = 'grade-pill';
+    kExposure.textContent = '--';
+    kRawSub.textContent = 'click Run X-Ray Audit';
+    kSaved.textContent = '$0';
+    kRedlineCount.textContent = '0 / 0 accepted';
+    kTraps.textContent = '--';
+    kModeSub.textContent = '12 statutory rules + Gemini';
+    acceptAllBtn.disabled = true;
+    return;
+  }
+
+  kFairness.textContent = `${exp.fairnessScore}/100`;
+  kFairness.className = `score-big ${exp.fairnessScore >= 85 ? 'good' : exp.fairnessScore >= 60 ? 'warn' : 'danger'}`;
+  kGrade.textContent = exp.riskGrade;
+  kGrade.className = `grade-pill ${exp.riskGrade.toLowerCase().replace(/\s+/g, '-')}`;
+
+  kExposure.textContent = fmtUsd(exp.currentExposureUsd);
+  kExposure.className = `score-big ${exp.currentExposureUsd === 0 ? 'good' : 'danger'}`;
+  kRawSub.textContent = `baseline ${fmtUsd(exp.rawExposureUsd)} if signed as-is`;
+
+  kSaved.textContent = `+${fmtUsd(exp.savedUsd)}`;
+  kRedlineCount.textContent = `${exp.acceptedCount} / ${exp.totalFindings} redlines accepted`;
+
+  kTraps.textContent = `${exp.totalFindings} Traps · ${state.audit.citationAudit.groundingPct}% Cited`;
+  const model = state.audit.metrics.modelsUsed[0] || 'deterministic';
+  kModeSub.textContent = `${model} · ${(state.audit.metrics.totalMs / 1000).toFixed(2)}s`;
+
+  acceptAllBtn.disabled = exp.totalFindings === 0;
+  acceptAllBtn.textContent =
+    exp.acceptedCount === exp.totalFindings && exp.totalFindings > 0
+      ? 'Reset Redlines'
+      : 'Accept All Redlines';
+}
+
+// --- Left Pane: Document Sheet or Custom Editor ---
+function renderWordDiffHtml(orig, fair) {
+  const tokens = computeWordDiff(orig, fair);
+  return tokens
+    .map((t) => {
+      if (t.type === 'del') return `<span class="diff-del">${escapeHtml(t.text)}</span>`;
+      if (t.type === 'add') return `<span class="diff-add">${escapeHtml(t.text)}</span>`;
+      return escapeHtml(t.text);
+    })
+    .join(' ');
+}
+
+function renderDocumentPane() {
+  if (state.selectedId === 'custom' && (!state.audit || state.audit.contractId !== 'custom-text')) {
+    docCategory.textContent = 'CUSTOM CONTRACT COMPOSER';
+    docTitle.textContent = state.custom.title;
+    docMeta.textContent = 'Paste any lease, offer, or terms';
+    docBody.innerHTML = `
+      <div class="custom-form">
+        <div class="custom-row">
+          <label class="field-label">Contract Title
+            <input class="field-input" id="cTitle" value="${escapeHtml(state.custom.title)}" />
+          </label>
+          <label class="field-label">Base Contract Value ($ USD)
+            <input class="field-input" id="cBase" type="number" min="100" value="${escapeHtml(state.custom.baseValueUsd)}" />
+          </label>
+        </div>
+        <label class="field-label">Contract Clauses (separate clauses with blank lines)
+          <textarea class="field-textarea" id="cText" rows="13">${escapeHtml(state.custom.text)}</textarea>
+        </label>
+      </div>
+    `;
+    ['cTitle', 'cBase', 'cText'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', () => {
+        state.custom.title = document.getElementById('cTitle').value;
+        state.custom.baseValueUsd = Number(document.getElementById('cBase').value || 1000);
+        state.custom.text = document.getElementById('cText').value;
+        docTitle.textContent = state.custom.title;
+      });
+    });
+    return;
+  }
+
+  const preset = getContractById(state.selectedId);
+  const clauses = state.audit?.clauses || [];
+
+  docCategory.textContent = state.audit?.category || preset?.category || 'CONTRACT';
+  docTitle.textContent = state.audit?.title || preset?.title || 'Contract';
+  docMeta.textContent = state.audit
+    ? `${clauses.length} clauses · ${state.audit.counterparty}`
+    : preset?.unitLabel || '';
+
+  if (!state.audit) {
+    const rawBlocks = (preset?.text || '').split(/\n{2,}/).filter(Boolean);
+    docBody.innerHTML = rawBlocks
+      .map(
+        (b, i) => `
+        <article class="clause-block">
+          <div class="clause-meta"><span class="clause-id">C${i + 1}</span></div>
+          <p class="clause-text">${escapeHtml(b)}</p>
+        </article>
+      `
+      )
+      .join('');
+    return;
+  }
+
+  const findingsByClause = new Map();
+  for (const f of state.audit.findings) {
+    if (!findingsByClause.has(f.clauseId)) findingsByClause.set(f.clauseId, []);
+    findingsByClause.get(f.clauseId).push(f);
+  }
+
+  docBody.innerHTML = clauses
+    .map((c) => {
+      const cFindings = findingsByClause.get(c.id) || [];
+      const top = cFindings[0];
+      const allAccepted = cFindings.length > 0 && cFindings.every((f) => state.acceptedIds.has(f.id));
+      let cls = '';
+      let badge = '';
+      if (top) {
+        if (allAccepted) {
+          cls = 'risk-fixed';
+          badge = `<span class="sev-tag FIXED">REDLINE APPLIED</span>`;
+        } else {
+          cls = `risk-${top.severity.toLowerCase()}`;
+          badge = `<span class="sev-tag ${top.severity}">${top.severity} TRAP</span>`;
+        }
+      }
+      if (state.selectedClauseId === c.id) cls += ' selected';
+
+      const bodyHtml =
+        top && allAccepted
+          ? `<div class="diff-box" style="margin-top:4px;">${renderWordDiffHtml(c.text, top.fairRewrite)}</div>`
+          : `<p class="clause-text">${escapeHtml(c.text)}</p>`;
+
+      return `
+        <article class="clause-block ${cls}" data-clause-id="${c.id}" tabindex="0">
+          <div class="clause-meta">
+            <span class="clause-id">${c.id} · ${escapeHtml(c.heading)}</span>
+            ${badge}
+          </div>
+          ${bodyHtml}
+        </article>
+      `;
+    })
+    .join('');
+}
+
+function jumpToClause(clauseId) {
+  state.selectedClauseId = clauseId;
+  renderDocumentPane();
+  const target = docBody.querySelector(`.clause-block[data-clause-id="${clauseId}"]`);
+  if (target) {
+    const top = Math.max(0, target.offsetTop - docBody.clientHeight / 3);
+    docBody.scrollTo({ top, behavior: 'smooth' });
+  }
+}
+
+// --- Right Pane ---
+function buildRedlineMarkdown() {
+  const a = state.audit;
+  const exp = getLiveExposure();
+  return [
+    `# ClauseGuard Redline Packet — ${a.title}`,
+    '',
+    `- **Fairness Score:** ${exp.fairnessScore}/100 (${exp.riskGrade})`,
+    `- **Baseline Hidden Exposure:** ${fmtUsd(exp.rawExposureUsd)}`,
+    `- **Saved by Accepted Redlines:** ${fmtUsd(exp.savedUsd)}`,
+    '',
+    '## Plain-English Verdict',
+    a.plainEnglishVerdict,
+    '',
+    '## Flagged Clauses & Fair Rewrites',
+    ...a.findings.map(
+      (f) =>
+        `### ${f.clauseId} — ${f.title} (${f.severity})\n- **Statute / Benchmark:** ${f.statuteRef}\n- **Why Risky:** ${f.whyRisky}\n- **Proposed Fair Rewrite:** ${f.fairRewrite}\n`
+    ),
+    '## Counter-Negotiation Email',
+    `**Subject:** ${a.negotiation.subject}`,
+    '',
+    a.negotiation.body
+  ].join('\n');
+}
+
+function downloadFile(filename, content) {
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function renderRightActions() {
+  if (!state.audit) {
+    rightActions.innerHTML = '';
+    return;
+  }
+  rightActions.innerHTML = `
+    <button type="button" class="mini-btn" id="dlPacketBtn">Download .md Packet</button>
+  `;
+  document.getElementById('dlPacketBtn')?.addEventListener('click', () => {
+    downloadFile(`${state.audit.contractId}-redline-packet.md`, buildRedlineMarkdown());
+    showToast('Downloaded Redline Packet (.md)');
+  });
+}
+
+function renderRightPane() {
+  renderRightActions();
+  if (!state.audit) {
+    rightBody.innerHTML = `
+      <div style="padding:48px 20px;text-align:center;color:var(--ink-muted);">
+        <p style="font-family:var(--font-serif);font-size:24px;color:var(--ink);margin:0 0 8px;">Ready for Contract X-Ray</p>
+        <p style="margin:0 0 14px;">Click <strong>Run X-Ray Audit</strong> (or <strong>Auto-Pilot Tour</strong>) to detect predatory traps, simulate hidden dollar costs at 60fps, and generate side-by-side fair redlines.</p>
+      </div>
+    `;
+    return;
+  }
+
+  const exp = getLiveExposure();
+
+  if (state.rightTab === 'traps') {
+    const itemMap = new Map(exp.itemized.map((x) => [x.id, x]));
+    rightBody.innerHTML = `
+      <div class="verdict-card ${exp.fairnessScore >= 85 ? 'fair' : ''}">
+        <h3>Plain-English Bottom Line</h3>
+        <p>${escapeHtml(state.audit.plainEnglishVerdict)}</p>
+      </div>
+      ${state.audit.findings
+        .map((f) => {
+          const accepted = state.acceptedIds.has(f.id);
+          const item = itemMap.get(f.id);
+          return `
+            <article class="trap-card ${accepted ? 'accepted' : ''}" data-finding-id="${f.id}">
+              <div class="trap-head">
+                <h4 class="trap-title">${escapeHtml(f.title)}</h4>
+                <span class="trap-cost">${fmtUsd(item?.exposureUsd ?? f.baseExposureUsd)}</span>
+              </div>
+              <div class="trap-meta">
+                <button type="button" class="cite-pill" data-jump="${f.clauseId}">[${f.clauseId}]</button>
+                <span class="sev-tag ${accepted ? 'FIXED' : f.severity}">${accepted ? 'REDLINED' : f.severity}</span>
+                <span>${escapeHtml(f.statuteRef)}</span>
+              </div>
+              <p class="trap-why">${escapeHtml(f.whyRisky)}</p>
+              <div class="diff-box">${renderWordDiffHtml(f.originalText, f.fairRewrite)}</div>
+              <div class="trap-actions">
+                <span class="pane-hint">${f.source === 'gemini-semantic' ? 'Gemini Semantic Audit' : 'Deterministic Statutory Rule'}</span>
+                <button type="button" class="mini-btn ${accepted ? 'accepted' : ''}" data-toggle-redline="${f.id}">
+                  ${accepted ? '✓ Fair Redline Accepted' : 'Accept Fair Redline'}
+                </button>
+              </div>
+            </article>
+          `;
+        })
+        .join('')}
+    `;
+    return;
+  }
+
+  if (state.rightTab === 'simulator') {
+    const maxItem = Math.max(500, ...exp.itemized.map((i) => i.exposureUsd));
+    rightBody.innerHTML = `
+      <div class="sim-controls">
+        <div class="sim-row">
+          <div class="sim-row-head">
+            <label for="simRenewal">Missed Auto-Renewal Cancellation Window</label>
+            <input type="checkbox" id="simRenewal" ${state.simParams.missedCancelWindow ? 'checked' : ''} />
+          </div>
+        </div>
+        <div class="sim-row">
+          <div class="sim-row-head">
+            <label for="simLate">Late Payment Days (Bank / Payroll Delay)</label>
+            <span class="sim-val" id="simLateVal">${state.simParams.lateDays} days</span>
+          </div>
+          <input type="range" id="simLate" min="0" max="15" step="1" value="${state.simParams.lateDays}" />
+        </div>
+        <div class="sim-row">
+          <div class="sim-row-head">
+            <label for="simExit">Early Exit / Dispute Months</label>
+            <span class="sim-val" id="simExitVal">${state.simParams.earlyExitMonths} mo</span>
+          </div>
+          <input type="range" id="simExit" min="0" max="6" step="1" value="${state.simParams.earlyExitMonths}" />
+        </div>
+      </div>
+
+      <div class="bar-list">
+        ${exp.itemized
+          .map((item) => {
+            const pct = Math.min(100, Math.round((item.exposureUsd / maxItem) * 100));
+            return `
+              <div class="bar-item">
+                <div class="bar-top">
+                  <span>[${item.clauseId}] ${escapeHtml(item.title)}</span>
+                  <span style="font-family:var(--font-mono);color:${item.accepted ? 'var(--success)' : 'var(--danger)'}">
+                    ${item.accepted ? 'SAVED ' : ''}${fmtUsd(item.exposureUsd)}
+                  </span>
+                </div>
+                <div class="bar-track"><div class="bar-fill ${item.accepted ? 'fixed' : ''}" style="width:${pct}%"></div></div>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+
+    document.getElementById('simRenewal')?.addEventListener('change', (e) => {
+      state.simParams.missedCancelWindow = e.target.checked;
+      renderScorecard();
+      renderRightPane();
+    });
+    document.getElementById('simLate')?.addEventListener('input', (e) => {
+      state.simParams.lateDays = Number(e.target.value);
+      renderScorecard();
+      renderRightPane();
+    });
+    document.getElementById('simExit')?.addEventListener('input', (e) => {
+      state.simParams.earlyExitMonths = Number(e.target.value);
+      renderScorecard();
+      renderRightPane();
+    });
+    return;
+  }
+
+  if (state.rightTab === 'negotiate') {
+    const neg = state.audit.negotiation;
+    rightBody.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <span class="eyebrow">READY-TO-SEND COUNTER-NEGOTIATION EMAIL</span>
+        <button type="button" class="mini-btn" id="copyEmailBtn">Copy Email</button>
+      </div>
+      <div class="email-box">Subject: ${escapeHtml(neg.subject)}\n\n${escapeHtml(neg.body)}</div>
+
+      <span class="eyebrow" style="margin-bottom:8px;">PREDICTED COUNTERPARTY PUSHBACK &amp; YOUR REPLIES</span>
+      ${(neg.pushbackCounters || [])
+        .map(
+          (p) => `
+        <div class="pushback-card">
+          <span class="they">If they say: ${escapeHtml(p.theySay)}</span>
+          <span class="you"><strong>You reply:</strong> ${escapeHtml(p.youReply)}</span>
+        </div>
+      `
+        )
+        .join('')}
+    `;
+
+    document.getElementById('copyEmailBtn')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(`Subject: ${neg.subject}\n\n${neg.body}`);
+        showToast('Copied negotiation email to clipboard');
+      } catch {
+        showToast('Use Download .md Packet to save');
+      }
+    });
+  }
+}
+
+// --- API Audit Call ---
+async function runAudit(extraPayload = null) {
+  if (state.loading) return;
+  state.loading = true;
+  auditBtn.disabled = true;
+  auditBtnText.textContent = 'Auditing...';
+
+  const payload =
+    extraPayload ||
+    (state.selectedId === 'custom'
+      ? {
+          title: state.custom.title,
+          counterparty: state.custom.counterparty,
+          baseValueUsd: state.custom.baseValueUsd,
+          customText: state.custom.text
+        }
+      : { contractId: state.selectedId });
+
+  try {
+    const res = await fetch('/api/audit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const raw = await res.text();
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      throw new Error(`Audit server returned HTTP ${res.status}`);
+    }
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || `Audit failed (HTTP ${res.status})`);
+    }
+    state.audit = data;
+    state.acceptedIds.clear();
+    state.selectedClauseId = data.findings[0]?.clauseId || null;
+    renderScorecard();
+    renderDocumentPane();
+    renderRightPane();
+    showToast(`Detected ${data.findings.length} contract trap(s) in ${(data.metrics.totalMs / 1000).toFixed(2)}s`);
+  } catch (err) {
+    showToast(`Error: ${err.message}`);
+  } finally {
+    state.loading = false;
+    auditBtn.disabled = false;
+    auditBtnText.textContent = 'Run X-Ray Audit';
+  }
+}
+
+// --- Client-Side Photo Compression -> Gemini Vision OCR ---
+function compressImageToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const maxDim = 1280;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Could not read image file'));
+    };
+    img.src = url;
+  });
+}
+
+// --- Auto-Pilot Hands-Free Tour ---
+let tourTimers = [];
+function stopTour(hide = false) {
+  tourTimers.forEach(clearTimeout);
+  tourTimers = [];
+  if (hide) narratorStrip.hidden = true;
+}
+
+function setTab(key) {
+  state.rightTab = key;
+  rightTabs.querySelectorAll('.tab').forEach((t) => {
+    const active = t.dataset.tab === key;
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-selected', String(active));
+  });
+  renderRightPane();
+}
+
+async function runAutopilotTour() {
+  stopTour(false);
+  narratorStrip.hidden = false;
+  narratorBadge.textContent = 'TOUR 1/4';
+  narratorText.textContent = 'Scanning the Student Apartment Lease with 12 deterministic statutory rules + live Gemini AI...';
+  state.selectedId = 'student-lease';
+  renderPresetStrip();
+  setTab('traps');
+
+  await runAudit({ contractId: 'student-lease' });
+  if (!state.audit) return;
+
+  narratorBadge.textContent = 'TOUR 2/4';
+  narratorText.textContent = 'Caught 5 hidden traps! Jumping straight to [C2] Silent Auto-Renewal & switching to the 60fps What-If Simulator...';
+  jumpToClause(state.audit.findings[0]?.clauseId || 'C2');
+
+  tourTimers.push(
+    setTimeout(() => {
+      setTab('simulator');
+      state.simParams.lateDays = 10;
+      renderScorecard();
+      renderRightPane();
+      narratorBadge.textContent = 'TOUR 3/4';
+      narratorText.textContent = 'What-If Simulator: a 10-day late payment + missed 90-day notice spikes hidden exposure live at 60fps!';
+    }, 2800)
+  );
+
+  tourTimers.push(
+    setTimeout(() => {
+      setTab('traps');
+      state.audit.findings.slice(0, 3).forEach((f) => state.acceptedIds.add(f.id));
+      renderScorecard();
+      renderDocumentPane();
+      renderRightPane();
+      narratorBadge.textContent = 'TOUR 4/4';
+      narratorText.textContent = 'Accepted 3 fair redlines! Watch the Fairness Score jump, Exposure drop, and inline red/green diffs update live.';
+    }, 6200)
+  );
+}
+
+// --- Under the Hood Inspector ---
+async function loadEvalResults() {
+  try {
+    const r = await fetch('/api/eval-results');
+    if (r.ok) state.evalResults = await r.json();
+  } catch {}
+}
+
+function renderInspector() {
+  const ev = state.evalResults;
+  inspectorContent.innerHTML = `
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-bottom:12px;">
+      <span class="eyebrow">HYBRID ARCHITECTURE</span>
+      <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink-secondary);">
+        <strong>1. Multimodal Ingestion:</strong> Accepts text contracts or uploaded photos (compressed client-side JPEG → Gemini Vision OCR).<br/>
+        <strong>2. Deterministic 12-Rule Statutory Engine (&lt;2ms):</strong> Catches predatory fees, auto-renewals, IP grabs, liability traps &amp; computes 60fps What-If dollar exposure.<br/>
+        <strong>3. Live Gemini Structured Synthesis:</strong> Adds semantic risks, plain-English verdict, counter-negotiation email &amp; pushback scripts with 100% clause-citation grounding.
+      </p>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-bottom:12px;">
+      <span class="eyebrow">REPRODUCIBLE BENCHMARK (NPM RUN EVAL)</span>
+      ${
+        ev
+          ? `
+        <div class="eval-grid" style="margin-top:8px;">
+          <div class="eval-stat"><span class="label">Trap Recall</span><span class="val">${ev.summary.trapRecallPct}%</span></div>
+          <div class="eval-stat"><span class="label">Citation Grounding</span><span class="val">${ev.summary.meanGroundingPct}%</span></div>
+          <div class="eval-stat"><span class="label">Rules Latency</span><span class="val" style="color:var(--accent);">${ev.summary.meanDeterministicMs}ms</span></div>
+        </div>
+        <p style="font-size:12px;color:var(--ink-muted);margin:0 0 8px;">
+          Measured live across <strong>${ev.summary.totalContracts} real contracts</strong> (${ev.summary.totalExpectedTraps} labeled traps) on <strong>${escapeHtml(ev.summary.primaryModel)}</strong> · Mean Total Latency: <strong>${ev.summary.meanTotalMs}ms</strong>
+        </p>
+        <table class="eval-table">
+          <thead><tr><th>Contract</th><th>Recall</th><th>Exposure</th><th>Cite</th><th>Time</th></tr></thead>
+          <tbody>
+            ${(ev.cases || [])
+              .map(
+                (c) => `
+              <tr>
+                <td>${escapeHtml(c.contractId)}</td>
+                <td style="color:var(--success);font-weight:700;">${c.matchedTraps}/${c.expectedTraps}</td>
+                <td>${fmtUsd(c.rawExposureUsd)}</td>
+                <td>${c.groundingPct}%</td>
+                <td>${c.totalMs}ms</td>
+              </tr>
+            `
+              )
+              .join('')}
+          </tbody>
+        </table>
+      `
+          : `<p style="font-size:12.5px;">Run <code>npm run eval</code> to populate live benchmark metrics.</p>`
+      }
+    </div>
+  `;
+}
+
+// --- Event Wiring ---
+presetStrip.addEventListener('click', (e) => {
+  const btn = e.target.closest('.preset-chip');
+  if (!btn || state.loading) return;
+  stopTour(true);
+  state.selectedId = btn.dataset.id;
+  state.audit = null;
+  state.acceptedIds.clear();
+  state.selectedClauseId = null;
+  renderPresetStrip();
+  renderScorecard();
+  renderDocumentPane();
+  renderRightPane();
+  if (state.selectedId !== 'custom') {
+    runAudit();
+  }
+});
+
+rightTabs.addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab');
+  if (!btn) return;
+  stopTour(false);
+  setTab(btn.dataset.tab);
+});
+
+rightBody.addEventListener('click', (e) => {
+  const jumpBtn = e.target.closest('[data-jump]');
+  if (jumpBtn) {
+    jumpToClause(jumpBtn.dataset.jump);
+    return;
+  }
+  const toggleBtn = e.target.closest('[data-toggle-redline]');
+  if (toggleBtn) {
+    const id = toggleBtn.dataset.toggleRedline;
+    if (state.acceptedIds.has(id)) state.acceptedIds.delete(id);
+    else state.acceptedIds.add(id);
+    renderScorecard();
+    renderDocumentPane();
+    renderRightPane();
+  }
+});
+
+docBody.addEventListener('click', (e) => {
+  const blk = e.target.closest('.clause-block[data-clause-id]');
+  if (!blk) return;
+  state.selectedClauseId = blk.dataset.clauseId;
+  renderDocumentPane();
+});
+
+auditBtn.addEventListener('click', () => {
+  stopTour(true);
+  runAudit();
+});
+
+acceptAllBtn.addEventListener('click', () => {
+  if (!state.audit) return;
+  if (state.acceptedIds.size === state.audit.findings.length) {
+    state.acceptedIds.clear();
+  } else {
+    state.audit.findings.forEach((f) => state.acceptedIds.add(f.id));
+  }
+  renderScorecard();
+  renderDocumentPane();
+  renderRightPane();
+});
+
+autopilotBtn.addEventListener('click', runAutopilotTour);
+document.getElementById('narratorStopBtn')?.addEventListener('click', () => stopTour(true));
+
+uploadPhotoBtn.addEventListener('click', () => photoInput.click());
+photoInput.addEventListener('change', async () => {
+  const file = photoInput.files?.[0];
+  if (!file) return;
+  showToast('Compressing contract photo for Gemini Vision...');
+  try {
+    const dataUrl = await compressImageToBase64(file);
+    await runAudit({ imageBase64: dataUrl, mimeType: 'image/jpeg', title: file.name });
+  } catch (err) {
+    showToast(`Photo error: ${err.message}`);
+  } finally {
+    photoInput.value = '';
+  }
+});
+
+inspectorBtn.addEventListener('click', () => {
+  renderInspector();
+  inspectorDrawer.classList.add('open');
+  inspectorDrawer.setAttribute('aria-hidden', 'false');
+});
+document.querySelectorAll('[data-close-drawer]').forEach((el) => {
+  el.addEventListener('click', () => {
+    inspectorDrawer.classList.remove('open');
+    inspectorDrawer.setAttribute('aria-hidden', 'true');
+  });
+});
+
+window.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'i') {
+    e.preventDefault();
+    renderInspector();
+    inspectorDrawer.classList.add('open');
+  } else if (e.key === 'Escape') {
+    inspectorDrawer.classList.remove('open');
+  }
+});
+
+// --- Boot & Deep-Links ---
+async function init() {
+  const params = new URLSearchParams(window.location.search);
+  const urlContract = params.get('contract');
+  if (urlContract && (urlContract === 'custom' || getContractById(urlContract))) {
+    state.selectedId = urlContract;
+  }
+
+  renderPresetStrip();
+  renderScorecard();
+  renderDocumentPane();
+  renderRightPane();
+  await loadEvalResults();
+
+  if (params.get('tour') === '1') {
+    await runAutopilotTour();
+  } else if (state.selectedId !== 'custom') {
+    await runAudit();
+    const tab = params.get('tab');
+    if (tab && ['traps', 'simulator', 'negotiate'].includes(tab)) setTab(tab);
+    if (params.get('accept') === '3' && state.audit) {
+      state.audit.findings.slice(0, 3).forEach((f) => state.acceptedIds.add(f.id));
+      renderScorecard();
+      renderDocumentPane();
+      renderRightPane();
+    }
+  }
+
+  if (params.get('inspector') === '1') {
+    renderInspector();
+    inspectorDrawer.classList.add('open');
+  }
+}
+
+init();

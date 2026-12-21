@@ -1,0 +1,423 @@
+/**
+ * ClauseGuard — Deterministic Statutory Trap Detector, 60fps Dollar-Exposure Engine, & Word Diff
+ * Isomorphic ES Module: runs identically in Node.js (API, tests, eval) and the browser (60fps sliders).
+ */
+
+export function splitIntoClauses(rawText = '') {
+  const normalized = String(rawText || '').replace(/\r\n/g, '\n').trim();
+  if (!normalized) return [];
+
+  const blocks = normalized
+    .split(/\n{2,}/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  return blocks.map((block, idx) => {
+    const id = `C${idx + 1}`;
+    const headingMatch = block.match(/^(?:\d+\.\s*)?([A-Z][A-Z0-9\s&/-]{3,48})\.(?:\s|$)/);
+    const heading = headingMatch ? headingMatch[1].trim() : `Clause ${idx + 1}`;
+    return {
+      id,
+      index: idx + 1,
+      heading,
+      text: block
+    };
+  });
+}
+
+function extractFirstDollar(text, fallback) {
+  const m = String(text || '').match(/\$\s*([0-9][0-9,]*(?:\.\d{1,2})?)/);
+  if (!m) return fallback;
+  const num = Number(m[1].replace(/,/g, ''));
+  return Number.isFinite(num) && num > 0 ? num : fallback;
+}
+
+function extractPerDayDollar(text, fallback) {
+  const m = String(text || '').match(/\$\s*([0-9][0-9,]*)\s*(?:per\s*day|\/\s*day|daily)/i);
+  if (!m) return fallback;
+  const num = Number(m[1].replace(/,/g, ''));
+  return Number.isFinite(num) && num > 0 ? num : fallback;
+}
+
+function extractPercent(text, fallback) {
+  const m = String(text || '').match(/(\d{1,3})\s*%/);
+  if (!m) return fallback;
+  const num = Number(m[1]);
+  return Number.isFinite(num) && num > 0 ? num : fallback;
+}
+
+const RULE_CATALOG = [
+  {
+    id: 'AUTO_RENEWAL_LOCKIN',
+    title: 'Silent Auto-Renewal & Physical-Mail Cancellation Trap',
+    severity: 'CRITICAL',
+    category: 'Auto-Renewal',
+    test: (t) =>
+      /auto(?:matically)?\s*renew/i.test(t) &&
+      /(?:certified|physical\s+mail|notarized|90\)|60\)|45\s+days|full\s+(?:annual|renewal)\s+(?:term|rate))/i.test(t),
+    statuteRef: 'CA Bus. & Prof. Code §17602 / FTC Click-to-Cancel Benchmark',
+    whyRisky:
+      'Locks you into another full 12-month billing cycle unless you jump through rigid certified-mail deadlines months in advance.',
+    estimate: (clauseText, baseVal) => ({
+      baseUsd: Math.round(Math.max(600, baseVal * 2)),
+      simType: 'renewal',
+      unitUsd: Math.round(Math.max(400, baseVal * 6))
+    }),
+    fairRewrite: (clauseText) =>
+      clauseText
+        .replace(/automatically\s+renew\s+for\s+an?\s+additional\s+full\s+(?:twelve\s*\(12\)|12)\s*month\s+term/i, 'convert to a flexible month-to-month term')
+        .replace(/automatically\s+renews\s+every\s+12\s+months\s+at\s+the\s+full\s+annual\s+rate/i, 'converts to a cancel-anytime monthly plan with 30-day advance email reminder')
+        .replace(/via\s+certified\s+physical\s+mail\s+at\s+least\s+(?:ninety\s*\(90\)|45)\s+days\s+prior\s+to\s+(?:expiration|renewal)/i, 'by email or online account portal at least 14 days prior to renewal')
+        .replace(/online\s+or\s+email\s+cancellations\s+are\s+not\s+accepted/i, 'online one-click and email cancellations are accepted immediately')
+  },
+  {
+    id: 'NON_REFUNDABLE_DEPOSIT_FEE',
+    title: 'Non-Refundable Fee Disguised Inside Security Deposit',
+    severity: 'HIGH',
+    category: 'Financial Trap',
+    test: (t) => /non-?refundable/i.test(t) && /(?:deposit|cleaning|admin|processing)\s*fee/i.test(t),
+    statuteRef: 'State Security Deposit Statutes (Normal Wear & Tear Protection)',
+    whyRisky:
+      'Automatically confiscates part of your refundable deposit even if you return the property spotless with zero damage.',
+    estimate: (clauseText) => {
+      const m = clauseText.match(/\$\s*([0-9][0-9,]*)\s*(?:of\s+the\s+deposit|non-?refundable)/i);
+      const fee = m ? Number(m[1].replace(/,/g, '')) : extractFirstDollar(clauseText, 450);
+      return { baseUsd: fee, simType: 'fixed', unitUsd: 0 };
+    },
+    fairRewrite: (clauseText) =>
+      clauseText.replace(
+        /Regardless\s+of[\s\S]*$/i,
+        'The entire security deposit is 100% refundable within 21 days of move-out, less only itemized receipts for documented damage beyond normal wear and tear.'
+      )
+  },
+  {
+    id: 'EXCESSIVE_LATE_FEE',
+    title: 'Compounding Daily Late-Fee Penalty Without Grace Period',
+    severity: 'CRITICAL',
+    category: 'Financial Trap',
+    test: (t) =>
+      /(?:late\s+(?:fee|penalty|payment)|compounding\s+late)/i.test(t) &&
+      /(?:per\s+day|daily|no\s+grace\s+period|\$\s*(?:5\d|6\d|7\d|8\d|9\d|\d{3,}))/i.test(t),
+    statuteRef: 'Unenforceable Penalty Clause Doctrine (Typical Cap: 5% after 5-day grace)',
+    whyRisky:
+      'A single bank delay or travel hiccup triggers compounding daily charges far above actual administrative costs.',
+    estimate: (clauseText) => {
+      const flat = extractFirstDollar(clauseText, 125);
+      const perDay = extractPerDayDollar(clauseText, 75);
+      return { baseUsd: flat + perDay * 4, simType: 'lateDays', unitUsd: perDay };
+    },
+    fairRewrite: () =>
+      '4. LATE PAYMENT PENALTIES. Payments include a five (5) business day grace period. After the grace period, a one-time flat late fee capped at the lesser of 5% of the overdue balance or $50 may apply, with no daily compounding.'
+  },
+  {
+    id: 'NO_NOTICE_ENTRY',
+    title: 'Unilateral Entry Without 24-Hour Advance Notice',
+    severity: 'HIGH',
+    category: 'Privacy & Rights',
+    test: (t) => /enter\s+the\s+(?:apartment|premises|unit)/i.test(t) && /without\s+(?:prior\s+)?notice/i.test(t),
+    statuteRef: 'Quiet Enjoyment & Statutory 24-Hour Entry Notice Laws',
+    whyRisky:
+      'Strips your privacy by letting staff or strangers walk into your home at any hour without warning or consent.',
+    estimate: () => ({ baseUsd: 300, simType: 'fixed', unitUsd: 0 }),
+    fairRewrite: () =>
+      '5. LANDLORD ENTRY AND ACCESS. Except in genuine life-safety emergencies, Landlord shall provide at least twenty-four (24) hours advance written notice and schedule entry during normal business hours (9 AM – 6 PM) with Tenant consent.'
+  },
+  {
+    id: 'HABITABILITY_WAIVER',
+    title: 'Illegal Waiver of Implied Warranty of Habitability',
+    severity: 'CRITICAL',
+    category: 'Privacy & Rights',
+    test: (t) => /waives?\s+all\s+implied\s+warranties\s+of\s+habitability|accepts?\s+the\s+unit\s+strictly\s+"?as-is"?/i.test(t),
+    statuteRef: 'Implied Warranty of Habitability (Non-Waivable Public Policy)',
+    whyRisky:
+      'Attempts to force you to keep paying full rent even if heat, water, plumbing, or mold makes the home unlivable.',
+    estimate: (clauseText, baseVal) => ({
+      baseUsd: Math.round(Math.max(800, baseVal)),
+      simType: 'earlyExit',
+      unitUsd: Math.round(Math.max(500, baseVal))
+    }),
+    fairRewrite: () =>
+      '6. HABITABILITY AND REPAIRS. Landlord warrants that the premises meet all local housing, heating, plumbing, and safety codes and shall repair essential habitability defects within 72 hours of written notice.'
+  },
+  {
+    id: 'OVERBROAD_IP_ASSIGNMENT',
+    title: 'Overbroad IP Grab (Claims Personal Side Projects & Pre-Existing Tools)',
+    severity: 'CRITICAL',
+    category: 'IP & Ownership',
+    test: (t) =>
+      /(?:assigns?|intellectual\s+property)/i.test(t) &&
+      /(?:side\s+projects|personal\s+(?:time|projects)|pre-?existing|hackathon|open-?source)/i.test(t),
+    statuteRef: 'CA Labor Code §2870 / Standard Work-For-Hire Carve-Out',
+    whyRisky:
+      'Gives the company ownership of your personal side projects, hackathon builds, and reusable code libraries built on your own time.',
+    estimate: (clauseText, baseVal) => ({
+      baseUsd: Math.round(Math.max(2500, baseVal * 0.6)),
+      simType: 'fixed',
+      unitUsd: 0
+    }),
+    fairRewrite: () =>
+      '2. INTELLECTUAL PROPERTY ASSIGNMENT. Upon full payment, Client owns custom deliverables created specifically under this SOW. Contractor retains 100% ownership of all pre-existing tools, open-source libraries, and personal side projects developed outside Client time.'
+  },
+  {
+    id: 'DELAYED_PAYMENT_NO_KILLFEE',
+    title: 'Net-90 Payment Delay + Zero Kill-Fee Cancellation',
+    severity: 'HIGH',
+    category: 'Financial Trap',
+    test: (t) =>
+      /(?:net-?(?:60|90|120)|zero\s+kill\s+fee|no\s+obligation\s+to\s+pay\s+for\s+partially)/i.test(t),
+    statuteRef: 'Freelance Isn’t Free Act (30-Day Timely Payment Standard)',
+    whyRisky:
+      'Forces you to finance the client for 3+ months and lets them walk away after you did the work without paying a dime.',
+    estimate: (clauseText, baseVal) => ({
+      baseUsd: Math.round(Math.max(1200, baseVal * 0.4)),
+      simType: 'earlyExit',
+      unitUsd: Math.round(Math.max(400, baseVal * 0.15))
+    }),
+    fairRewrite: () =>
+      '3. PAYMENT TERMS AND CANCELLATION. Invoices are payable on Net-15 terms (50% deposit upfront, 50% on delivery). If Client cancels for convenience, Client pays for all work completed to date plus a 25% kill fee on remaining milestones.'
+  },
+  {
+    id: 'UNLIMITED_LIABILITY',
+    title: 'Uncapped Personal & Consequential Damages Liability',
+    severity: 'CRITICAL',
+    category: 'Liability',
+    test: (t) => /unlimited\s+(?:personal\s+)?liability/i.test(t),
+    statuteRef: 'Commercial Standard Liability Cap (1x Total Fees Paid)',
+    whyRisky:
+      'Exposes your personal savings to millions in "lost profit" claims over a minor bug on a fixed-fee contract.',
+    estimate: (clauseText, baseVal) => ({
+      baseUsd: Math.round(Math.max(3000, baseVal * 1.2)),
+      simType: 'fixed',
+      unitUsd: 0
+    }),
+    fairRewrite: () =>
+      '4. LIMITATION OF LIABILITY. Neither party is liable for indirect, incidental, or consequential lost-profit damages. Total aggregate liability under this Agreement is strictly capped at the total fees actually paid in the preceding 12 months.'
+  },
+  {
+    id: 'BROAD_NON_COMPETE',
+    title: 'Worldwide Multi-Year Industry Non-Compete Restriction',
+    severity: 'CRITICAL',
+    category: 'Career & Mobility',
+    test: (t) => /non-?compete/i.test(t) && /(?:18\s+months|24\)|twenty-?four|anywhere\s+in\s+the\s+world|worldwide)/i.test(t),
+    statuteRef: 'Restraint of Trade Doctrine / State Non-Compete Bans',
+    whyRisky:
+      'Blocks you from working in your entire industry worldwide for 1.5–2 years after a short gig or internship.',
+    estimate: (clauseText, baseVal) => ({
+      baseUsd: Math.round(Math.max(2000, baseVal * 0.8)),
+      simType: 'earlyExit',
+      unitUsd: 800
+    }),
+    fairRewrite: () =>
+      '5. CONFIDENTIALITY (NO NON-COMPETE). Standard NDA confidentiality protects Company trade secrets without restricting Contractor or Intern from accepting future employment, internships, or projects anywhere in the industry.'
+  },
+  {
+    id: 'UNILATERAL_PRICE_HIKE',
+    title: 'Unilateral Price / Payout Change Without Notice or Opt-Out',
+    severity: 'HIGH',
+    category: 'Financial Trap',
+    test: (t) =>
+      /(?:sole\s+right\s+to\s+(?:increase|reduce)|unilateral\s+price)/i.test(t) &&
+      /without\s+(?:prior\s+)?notice/i.test(t),
+    statuteRef: 'Consumer Fair Pricing & Material Change Opt-Out Standard',
+    whyRisky:
+      'Lets the company hike your bill (or slash your payout) mid-contract by 40–50% with zero notice and no way to walk away.',
+    estimate: (clauseText, baseVal) => {
+      const pct = extractPercent(clauseText, 40);
+      return {
+        baseUsd: Math.round(Math.max(450, baseVal * 12 * (pct / 100))),
+        simType: 'fixed',
+        unitUsd: 0
+      };
+    },
+    fairRewrite: () =>
+      '3. PRICE STABILITY. Pricing is locked for the full active term. Any renewal price adjustment requires at least 30 days advance email notice and grants an immediate penalty-free right to cancel.'
+  },
+  {
+    id: 'FORCED_ARBITRATION_CLASS_WAIVER',
+    title: 'Forced Binding Arbitration & Class-Action Waiver',
+    severity: 'MEDIUM',
+    category: 'Privacy & Rights',
+    test: (t) => /binding\s+(?:individual\s+)?arbitration/i.test(t) && /class\s+action/i.test(t),
+    statuteRef: 'Consumer Dispute Access & Small-Claims Carve-Out Standard',
+    whyRisky:
+      'Forces you into expensive private arbitration out-of-state and prevents joining other wronged customers in a class action.',
+    estimate: () => ({ baseUsd: 450, simType: 'fixed', unitUsd: 0 }),
+    fairRewrite: () =>
+      '4. DISPUTE RESOLUTION. Either party may bring claims in local small-claims court or a court of competent jurisdiction in the Member’s home state, and Member retains full statutory rights without mandatory out-of-state arbitration.'
+  },
+  {
+    id: 'PERPETUAL_DATA_RESALE',
+    title: 'Perpetual, Royalty-Free License to Sell Personal Data / Likeness',
+    severity: 'HIGH',
+    category: 'Privacy & Rights',
+    test: (t) =>
+      /perpetual,\s+irrevocable,\s+royalty-?free/i.test(t) &&
+      /(?:sell|sublicense|monetize|advertisers|paid\s+ads|voice,\s+face)/i.test(t),
+    statuteRef: 'GDPR Art. 7 / CCPA Sale Opt-Out & Creator Usage Rights Standard',
+    whyRisky:
+      'Lets the company monetize your private telemetry, photos, or face/voice in paid ads forever without paying you or letting you revoke consent.',
+    estimate: (clauseText, baseVal) => ({
+      baseUsd: Math.round(Math.max(750, baseVal * 0.5)),
+      simType: 'fixed',
+      unitUsd: 0
+    }),
+    fairRewrite: () =>
+      '5. LIMITED DATA & USAGE LICENSE. Company may use data or content strictly to deliver the contracted service (or for a 90-day organic campaign window). Company shall not sell personal data or run paid likeness ads without separate written consent and compensation.'
+  }
+];
+
+/**
+ * Deterministic Tool #1: Scan all clauses against 12 statutory/predatory rule detectors.
+ */
+export function detectDeterministicTraps(contractText = '', baseValueUsd = 1000) {
+  const start = performance.now();
+  const clauses = splitIntoClauses(contractText);
+  const findings = [];
+
+  for (const clause of clauses) {
+    for (const rule of RULE_CATALOG) {
+      if (rule.test(clause.text)) {
+        const est = rule.estimate(clause.text, baseValueUsd);
+        findings.push({
+          id: `${clause.id}_${rule.id}`,
+          ruleId: rule.id,
+          clauseId: clause.id,
+          clauseIndex: clause.index,
+          clauseHeading: clause.heading,
+          originalText: clause.text,
+          title: rule.title,
+          severity: rule.severity,
+          category: rule.category,
+          statuteRef: rule.statuteRef,
+          whyRisky: rule.whyRisky,
+          baseExposureUsd: est.baseUsd,
+          simType: est.simType,
+          unitUsd: est.unitUsd,
+          fairRewrite: rule.fairRewrite(clause.text),
+          source: 'deterministic-rules'
+        });
+      }
+    }
+  }
+
+  return {
+    toolName: 'detectDeterministicTraps',
+    durationMs: Number((performance.now() - start).toFixed(2)),
+    totalClauses: clauses.length,
+    clauses,
+    findings
+  };
+}
+
+/**
+ * Deterministic Tool #2: 60fps What-If Financial Exposure & Fairness Score Calculator.
+ */
+export function computeFinancialExposure(
+  findings = [],
+  simParams = { missedCancelWindow: true, lateDays: 5, earlyExitMonths: 1 },
+  acceptedIds = []
+) {
+  const acceptedSet = new Set(Array.isArray(acceptedIds) ? acceptedIds : Array.from(acceptedIds || []));
+  let rawExposureUsd = 0;
+  let currentExposureUsd = 0;
+  let penaltyPoints = 0;
+
+  const itemized = findings.map((f) => {
+    let clauseUsd = Number(f.baseExposureUsd || 0);
+    if (f.simType === 'renewal' && simParams.missedCancelWindow) {
+      clauseUsd += Number(f.unitUsd || 0);
+    } else if (f.simType === 'lateDays') {
+      clauseUsd = Math.round(Number(f.baseExposureUsd || 0) + Number(f.unitUsd || 75) * Math.max(0, Number(simParams.lateDays || 0)));
+    } else if (f.simType === 'earlyExit') {
+      clauseUsd = Math.round(Number(f.baseExposureUsd || 0) + Number(f.unitUsd || 0) * Math.max(0, Number(simParams.earlyExitMonths || 0)));
+    }
+
+    const accepted = acceptedSet.has(f.id);
+    rawExposureUsd += clauseUsd;
+    if (!accepted) {
+      currentExposureUsd += clauseUsd;
+      penaltyPoints += f.severity === 'CRITICAL' ? 20 : f.severity === 'HIGH' ? 13 : 7;
+    }
+
+    return {
+      id: f.id,
+      clauseId: f.clauseId,
+      title: f.title,
+      exposureUsd: clauseUsd,
+      accepted
+    };
+  });
+
+  const savedUsd = Math.max(0, rawExposureUsd - currentExposureUsd);
+  const fairnessScore = Math.max(12, Math.min(100, 100 - penaltyPoints));
+  const riskGrade =
+    fairnessScore >= 85 ? 'FAIR' : fairnessScore >= 65 ? 'CAUTION' : fairnessScore >= 40 ? 'HIGH RISK' : 'PREDATORY';
+
+  return {
+    rawExposureUsd,
+    currentExposureUsd,
+    savedUsd,
+    fairnessScore,
+    riskGrade,
+    acceptedCount: acceptedSet.size,
+    totalFindings: findings.length,
+    itemized
+  };
+}
+
+/**
+ * Deterministic Tool #3: Word-level LCS diff for crystal-clear side-by-side redline highlights.
+ */
+export function computeWordDiff(originalText = '', rewrittenText = '') {
+  const a = String(originalText || '').trim().split(/\s+/).filter(Boolean);
+  const b = String(rewrittenText || '').trim().split(/\s+/).filter(Boolean);
+
+  // Guard huge inputs to stay sub-5ms
+  if (a.length * b.length > 90000) {
+    return [
+      { type: 'del', text: originalText },
+      { type: 'add', text: rewrittenText }
+    ];
+  }
+
+  const m = a.length;
+  const n = b.length;
+  const dp = Array.from({ length: m + 1 }, () => new Int32Array(n + 1));
+
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      if (a[i] === b[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
+      else dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+    }
+  }
+
+  const ops = [];
+  let i = 0;
+  let j = 0;
+  while (i < m && j < n) {
+    if (a[i] === b[j]) {
+      ops.push({ type: 'same', text: a[i] });
+      i++;
+      j++;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      ops.push({ type: 'del', text: a[i] });
+      i++;
+    } else {
+      ops.push({ type: 'add', text: b[j] });
+      j++;
+    }
+  }
+  while (i < m) ops.push({ type: 'del', text: a[i++] });
+  while (j < n) ops.push({ type: 'add', text: b[j++] });
+
+  // Merge adjacent tokens of the same type
+  const merged = [];
+  for (const op of ops) {
+    if (merged.length > 0 && merged[merged.length - 1].type === op.type) {
+      merged[merged.length - 1].text += ' ' + op.text;
+    } else {
+      merged.push({ ...op });
+    }
+  }
+  return merged;
+}

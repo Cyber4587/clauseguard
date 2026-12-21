@@ -1,0 +1,112 @@
+{
+  "generatedAt": "2026-12-21T11:20:09.078Z",
+  "summary": {
+    "totalContracts": 6,
+    "liveContracts": 6,
+    "totalExpectedTraps": 22,
+    "totalMatchedTraps": 22,
+    "trapRecallPct": 100,
+    "meanGroundingPct": 100,
+    "meanTotalMs": 2583,
+    "meanDeterministicMs": 1.33,
+    "primaryModel": "gemini-3.1-flash-lite"
+  },
+  "cases": [
+    {
+      "contractId": "student-lease",
+      "category": "Housing & Lease",
+      "mode": "live-hybrid-ai",
+      "modelsUsed": [
+        "gemini-3.1-flash-lite"
+      ],
+      "expectedTraps": 5,
+      "matchedTraps": 5,
+      "totalFindings": 6,
+      "rawExposureUsd": 16450,
+      "fairnessScore": 12,
+      "groundingPct": 100,
+      "totalMs": 3453,
+      "deterministicMs": 4.18
+    },
+    {
+      "contractId": "freelance-dev",
+      "category": "Freelance & Tech",
+      "mode": "live-hybrid-ai",
+      "modelsUsed": [
+        "gemini-3.1-flash-lite"
+      ],
+      "expectedTraps": 4,
+      "matchedTraps": 4,
+      "totalFindings": 5,
+      "rawExposureUsd": 21675,
+      "fairnessScore": 14,
+      "groundingPct": 100,
+      "totalMs": 2738,
+      "deterministicMs": 0.86
+    },
+    {
+      "contractId": "saas-membership",
+      "category": "Subscriptions & Consumer",
+      "mode": "live-hybrid-ai",
+      "modelsUsed": [
+        "gemini-3.1-flash-lite"
+      ],
+      "expectedTraps": 4,
+      "matchedTraps": 4,
+      "totalFindings": 5,
+      "rawExposureUsd": 4741,
+      "fairnessScore": 40,
+      "groundingPct": 100,
+      "totalMs": 2224,
+      "deterministicMs": 1.52
+    },
+    {
+      "contractId": "internship-offer",
+      "category": "Employment & Offers",
+      "mode": "live-hybrid-ai",
+      "modelsUsed": [
+        "gemini-3.1-flash-lite"
+      ],
+      "expectedTraps": 3,
+      "matchedTraps": 3,
+      "totalFindings": 3,
+      "rawExposureUsd": 6310,
+      "fairnessScore": 53,
+      "groundingPct": 100,
+      "totalMs": 2947,
+      "deterministicMs": 0.28
+    },
+    {
+      "contractId": "car-rental",
+      "category": "Travel & Consumer",
+      "mode": "live-hybrid-ai",
+      "modelsUsed": [
+        "gemini-3.1-flash-lite"
+      ],
+      "expectedTraps": 3,
+      "matchedTraps": 3,
+      "totalFindings": 3,
+      "rawExposureUsd": 4030,
+      "fairnessScore": 47,
+      "groundingPct": 100,
+      "totalMs": 1947,
+      "deterministicMs": 0.96
+    },
+    {
+      "contractId": "creator-sponsorship",
+      "category": "Creator Economy",
+      "mode": "live-hybrid-ai",
+      "modelsUsed": [
+        "gemini-3.1-flash-lite"
+      ],
+      "expectedTraps": 3,
+      "matchedTraps": 3,
+      "totalFindings": 4,
+      "rawExposureUsd": 18250,
+      "fairnessScore": 54,
+      "groundingPct": 100,
+      "totalMs": 2189,
+      "deterministicMs": 0.16
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#FBF9F5" />
+  <meta name="description" content="ClauseGuard — Visual Contract & Fee-Trap X-Ray with deterministic financial exposure simulation, side-by-side redline diffs, and counter-negotiation scripts." />
+  <title>ClauseGuard — Contract &amp; Fee-Trap X-Ray</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="shortcut icon" href="/assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles/tokens.css" />
+  <link rel="stylesheet" href="/styles/app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <img src="/assets/favicon.svg" alt="ClauseGuard logo" class="brand-icon" width="28" height="28" />
+        <span class="brand-name">ClauseGuard</span>
+        <span class="brand-pill">CONTRACT X-RAY</span>
+      </div>
+      <span class="topbar-tagline">Spot predatory traps, simulate hidden dollar costs &amp; ship fair redlines before you sign</span>
+    </div>
+
+    <div class="topbar-right">
+      <input type="file" id="photoInput" accept="image/*" hidden />
+      <button type="button" id="uploadPhotoBtn" class="ghost-btn" title="Upload a photo or screenshot of a printed contract (Gemini Vision OCR)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+        <span>Scan Contract Photo</span>
+      </button>
+      <button type="button" id="autopilotBtn" class="ghost-btn autopilot-btn" title="Hands-free guided tour: audits lease, simulates What-If fees, accepts fair redlines, and shows negotiation email">
+        <span>Auto-Pilot Tour</span>
+      </button>
+      <button type="button" id="inspectorBtn" class="ghost-btn" title="Open Under-the-Hood Architecture & ML Eval Inspector (Ctrl+I)">
+        <span>Under the Hood &amp; Eval</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Preset & Audit Command Strip -->
+    <section class="command-bar" aria-label="Contract presets and audit trigger">
+      <div class="preset-strip" id="presetStrip" role="tablist" aria-label="Sample Contracts"></div>
+
+      <div class="command-actions">
+        <button type="button" id="acceptAllBtn" class="ghost-btn" disabled>Accept All Redlines</button>
+        <button type="button" id="auditBtn" class="primary-btn">
+          <span id="auditBtnText">Run X-Ray Audit</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Live Plain-English Tour Narrator -->
+    <div class="narrator-strip" id="narratorStrip" hidden>
+      <div class="narrator-left">
+        <span class="narrator-badge" id="narratorBadge">AUTO-PILOT</span>
+        <span id="narratorText">Ready</span>
+      </div>
+      <button type="button" class="mini-btn" id="narratorStopBtn">Dismiss</button>
+    </div>
+
+    <!-- Live 60fps Financial Exposure & Fairness Scorecard -->
+    <section class="score-strip" aria-label="Live Fairness and Financial Exposure Scorecard">
+      <div class="score-card">
+        <span class="score-label">FAIRNESS SCORE</span>
+        <div class="score-val-row">
+          <strong class="score-big" id="kFairness">--</strong>
+          <span class="grade-pill" id="kGrade">READY</span>
+        </div>
+      </div>
+
+      <div class="score-card">
+        <span class="score-label">HIDDEN DOLLAR EXPOSURE</span>
+        <div class="score-val-row">
+          <strong class="score-big danger" id="kExposure">--</strong>
+          <span class="score-sub" id="kRawSub">if signed as-is</span>
+        </div>
+      </div>
+
+      <div class="score-card">
+        <span class="score-label">SAVED BY YOUR REDLINES</span>
+        <div class="score-val-row">
+          <strong class="score-big good" id="kSaved">$0</strong>
+          <span class="score-sub" id="kRedlineCount">0 / 0 accepted</span>
+        </div>
+      </div>
+
+      <div class="score-card">
+        <span class="score-label">VERIFICATION &amp; ENGINE</span>
+        <div class="score-val-row">
+          <strong class="score-mid" id="kTraps">--</strong>
+          <span class="score-sub" id="kModeSub">12 statutory rules + Gemini</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Split-Pane Editorial Legal Sheet (Left) & X-Ray / Simulator / Negotiation (Right) -->
+    <section class="split-deck">
+      <!-- Left Pane: Live Legal Document Sheet -->
+      <div class="pane doc-pane">
+        <div class="pane-header">
+          <div class="doc-head-left">
+            <span class="eyebrow" id="docCategory">HOUSING &amp; LEASE</span>
+            <h1 class="doc-title" id="docTitle">Loading contract...</h1>
+          </div>
+          <span class="pane-hint" id="docMeta">--</span>
+        </div>
+        <div class="pane-body doc-sheet-body" id="docBody"></div>
+      </div>
+
+      <!-- Right Pane: Risk X-Ray, 60fps Simulator, & Negotiation Packet -->
+      <div class="pane right-pane">
+        <div class="pane-header">
+          <div class="tabs" id="rightTabs" role="tablist">
+            <button type="button" class="tab active" data-tab="traps" role="tab" aria-selected="true">Trap X-Ray &amp; Redlines</button>
+            <button type="button" class="tab" data-tab="simulator" role="tab" aria-selected="false">What-If Simulator</button>
+            <button type="button" class="tab" data-tab="negotiate" role="tab" aria-selected="false">Negotiation Packet</button>
+          </div>
+          <div class="pane-actions" id="rightActions"></div>
+        </div>
+        <div class="pane-body" id="rightBody"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Under the Hood & Eval Inspector Slide-Over -->
+  <aside class="drawer" id="inspectorDrawer" aria-hidden="true" aria-label="Under the Hood Architecture and ML Eval Inspector">
+    <div class="drawer-backdrop" data-close-drawer="inspectorDrawer"></div>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <span class="eyebrow">ARCHITECTURE &amp; REPRODUCIBLE BENCHMARK</span>
+          <h2>Under the Hood &amp; Eval</h2>
+        </div>
+        <button type="button" class="icon-close" data-close-drawer="inspectorDrawer" aria-label="Close inspector">&times;</button>
+      </div>
+      <div class="drawer-content" id="inspectorContent"></div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/web/client.js"></script>
+</body>
+</html>
