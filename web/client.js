@@ -1384,7 +1384,7 @@ function speakWithBrowserFallback(speechText) {
     return;
   }
   const utt = new SpeechSynthesisUtterance(speechText.replace(/\.\.\./g, ', '));
-  utt.rate = 0.96;
+  utt.rate = 1.06;
   utt.onend = () => stopSpeaking();
   utt.onerror = () => stopSpeaking();
   speaking = true;
@@ -1433,6 +1433,7 @@ speakBtn?.addEventListener('click', async () => {
   if (prebakedKey) {
     const srcUrl = prebakedBlobUrls.get(prebakedKey) || `/assets/audio/despina-${prebakedKey}.mp3`;
     const audio = new Audio(srcUrl);
+    audio.playbackRate = 1.16;
     currentHtmlAudio = audio;
     audio.onended = () => {
       if (currentHtmlAudio === audio) stopSpeaking();
@@ -1479,6 +1480,7 @@ speakBtn?.addEventListener('click', async () => {
       if (!speaking) return;
       const source = audioCtx.createBufferSource();
       source.buffer = audioBuffer;
+      source.playbackRate.value = 1.12;
       source.connect(audioCtx.destination);
       source.onended = () => {
         if (currentSpeakSource === source) stopSpeaking();
@@ -1490,6 +1492,7 @@ speakBtn?.addEventListener('click', async () => {
     } else {
       const blobUrl = URL.createObjectURL(new Blob([audioBytes], { type: 'audio/wav' }));
       const audio = new Audio(blobUrl);
+      audio.playbackRate = 1.12;
       currentHtmlAudio = audio;
       audio.onended = () => {
         URL.revokeObjectURL(blobUrl);
