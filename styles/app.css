@@ -1273,13 +1273,30 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
     min-height: 42px;
   }
   .drop-btn-group { width: 100%; }
-  .drop-trigger { flex: 1 1 46%; min-height: 46px; }
+  .drop-trigger {
+    flex: 1 1 46%;
+    min-height: 52px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 10px;
+  }
   .url-scan-group { width: 100%; }
   .url-input, .spar-input-row input, .field-input, .field-textarea, .ghost-select {
     font-size: 16px;
   }
   .score-strip { grid-template-columns: 1fr 1fr; gap: 8px; }
   .score-card { padding: 9px 10px; }
+  .score-val-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  .score-sub {
+    max-width: 100%;
+    font-size: 11px;
+  }
   .score-big { font-size: 20px; }
   .score-mid { font-size: 13.5px; }
   .doc-sheet-body { padding: 12px; }
