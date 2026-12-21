@@ -1199,8 +1199,8 @@ function speakWithBrowserFallback(speechText) {
     showToast('Voice playback unavailable in this browser');
     return;
   }
-  const utt = new SpeechSynthesisUtterance(speechText);
-  utt.rate = 1.02;
+  const utt = new SpeechSynthesisUtterance(speechText.replace(/\.\.\./g, ', '));
+  utt.rate = 0.96;
   utt.onend = () => stopSpeaking();
   utt.onerror = () => stopSpeaking();
   speaking = true;
@@ -1228,8 +1228,13 @@ speakBtn?.addEventListener('click', async () => {
   const verdictShort = String(state.audit.plainEnglishVerdict || '')
     .split(/(?<=[.!?])\s+/)
     .slice(0, 1)
-    .join(' ');
-  const speechText = `ClauseGuard verdict for ${state.audit.title}. Fairness score is ${exp.fairnessScore} out of 100, with ${exp.currentExposureUsd} dollars in hidden risk across ${exp.totalFindings} traps. ${verdictShort}`.slice(0, 280);
+    .join(' ')
+    .trim();
+  const dollarsFormatted = Number(exp.currentExposureUsd || 0).toLocaleString('en-US');
+  const speechText =
+    exp.currentExposureUsd > 0
+      ? `Here's your ClauseGuard verdict for ${state.audit.title}. ... Right now, the fairness score is ${exp.fairnessScore} out of 100. We found ${exp.totalFindings} hidden traps, totaling ${dollarsFormatted} dollars at risk. ... ${verdictShort}`.slice(0, 320)
+      : `Great news on ${state.audit.title}. ... Your fairness score is now ${exp.fairnessScore} out of 100, with zero dollars in hidden fee traps left. ... You're ready to print your fair addendum and sign with confidence.`;
 
   speaking = true;
   if (speakBtnText) speakBtnText.textContent = 'Despina...';

@@ -116,7 +116,7 @@ export default async function handler(req, res) {
         {
           parts: [
             {
-              text: `Read this contract safety verdict clearly and naturally:\n\n${text}`
+              text: `Speak in a warm, calm, natural human voice like a trusted friend explaining a contract. Pause gently at every comma, take a full relaxed breath at every period and ellipsis, emphasize dollar amounts clearly, and never rush:\n\n${text}`
             }
           ]
         }
