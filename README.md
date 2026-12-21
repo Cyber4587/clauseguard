@@ -1,6 +1,6 @@
 # ClauseGuard — Visual Contract & Fee-Trap X-Ray
 
-> Built for **Syntax Hacks 2026** · Spot predatory contract traps, simulate hidden dollar costs at 60fps, and generate side-by-side fair redlines & counter-negotiation scripts before you sign.
+> Built for **Syntax Hacks 2026** · **Live App:** [https://clauseguard-rsqy.vercel.app](https://clauseguard-rsqy.vercel.app) · **Auto-Pilot Tour:** [https://clauseguard-rsqy.vercel.app/?tour=1](https://clauseguard-rsqy.vercel.app/?tour=1) · Spot predatory contract traps, simulate hidden dollar costs at 60fps, and generate side-by-side fair redlines & counter-negotiation scripts before you sign.
 
 ![ClauseGuard Hero — Lease X-Ray & Word-Level Redline Diffs](docs/01-hero-lease-xray.png)
 

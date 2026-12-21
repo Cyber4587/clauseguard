@@ -9,6 +9,10 @@
 ## 3. Built With Tags
 `javascript`, `node.js`, `gemini-api`, `vercel`, `html5`, `css3`, `vision-ai`, `legal-tech`, `fintech`
 
+## 3B. "Try It Out" Links
+- **Live App:** `https://clauseguard-rsqy.vercel.app`
+- **GitHub Repo:** `https://github.com/Cyber4587/clauseguard`
+
 ## 4. Image Gallery Captions (Each <= 140 chars)
 1. **`01-hero-lease-xray.png`** *(118 chars)*:
    `Editorial Contract X-Ray: 5 predatory lease traps flagged inline ($16,050 hidden exposure) with word-level redline diffs.`
