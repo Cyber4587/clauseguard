@@ -5,13 +5,32 @@
 html, body {
   margin: 0;
   padding: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(920px 440px at 14% -8%, rgba(59, 130, 246, 0.14), transparent 65%),
+    radial-gradient(760px 380px at 86% -6%, rgba(16, 185, 129, 0.09), transparent 62%);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.38);
 }
 
 button, input, textarea {
@@ -556,11 +575,34 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 }
 
 .score-card {
-  background: var(--surface);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(22, 31, 50, 0.92), rgba(15, 23, 42, 0.96));
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 11px 14px;
-  box-shadow: var(--shadow-sm);
+  padding: 12px 15px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), var(--shadow-sm);
+  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out);
+}
+.score-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.7), rgba(52, 211, 153, 0.5));
+  opacity: 0.65;
+}
+.score-card:nth-child(2)::before {
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.8), rgba(245, 158, 11, 0.45));
+}
+.score-card:nth-child(3)::before {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.85), rgba(56, 189, 248, 0.45));
+}
+.score-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-strong);
 }
 
 .score-label {
@@ -646,7 +688,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), var(--shadow-md);
   display: flex;
   flex-direction: column;
   min-height: 490px;
