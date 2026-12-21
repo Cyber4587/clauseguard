@@ -10,6 +10,13 @@ const state = {
   selectedId: 'student-lease',
   jurisdiction: 'global',
   customJurisdiction: '',
+  autoMove: (() => {
+    try {
+      return localStorage.getItem('clauseguard_automove') !== 'off';
+    } catch {
+      return true;
+    }
+  })(),
   rightTab: 'traps',
   loading: false,
   audit: null,
@@ -45,6 +52,8 @@ const jurisdictionSelect = document.getElementById('jurisdictionSelect');
 const customLawInput = document.getElementById('customLawInput');
 const speakBtn = document.getElementById('speakBtn');
 const speakBtnText = document.getElementById('speakBtnText');
+const autoMoveBtn = document.getElementById('autoMoveBtn');
+const autoMoveText = document.getElementById('autoMoveText');
 const smartDropZone = document.getElementById('smartDropZone');
 const termsUrlInput = document.getElementById('termsUrlInput');
 const scanTermsBtn = document.getElementById('scanTermsBtn');
@@ -138,10 +147,28 @@ function showScanResultBanner(scrollIntoView = true) {
     bannerFixText.textContent = isSafe ? 'Print Addendum' : 'Auto-Fix All';
   }
   scanResultBanner.hidden = false;
-  if (scrollIntoView) {
+  if (scrollIntoView && state.autoMove) {
     scanResultBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 }
+
+function syncAutoMoveUi() {
+  if (!autoMoveBtn) return;
+  autoMoveBtn.classList.toggle('is-on', state.autoMove);
+  autoMoveBtn.classList.toggle('is-off', !state.autoMove);
+  autoMoveBtn.setAttribute('aria-pressed', String(state.autoMove));
+  if (autoMoveText) autoMoveText.textContent = state.autoMove ? 'Auto-Move: ON' : 'Auto-Move: OFF';
+}
+
+autoMoveBtn?.addEventListener('click', () => {
+  state.autoMove = !state.autoMove;
+  try {
+    localStorage.setItem('clauseguard_automove', state.autoMove ? 'on' : 'off');
+  } catch {}
+  syncAutoMoveUi();
+  showToast(state.autoMove ? 'Auto-Move ON — smooth auto-scroll active' : 'Auto-Move OFF — manual scroll control');
+});
+syncAutoMoveUi();
 
 bannerSpeakBtn?.addEventListener('click', () => speakBtn?.click());
 bannerFixBtn?.addEventListener('click', () => {
@@ -376,7 +403,7 @@ function jumpToClause(clauseId) {
   state.selectedClauseId = clauseId;
   renderDocumentPane();
   const target = docBody.querySelector(`.clause-block[data-clause-id="${clauseId}"]`);
-  if (target) {
+  if (target && state.autoMove) {
     const top = Math.max(0, target.offsetTop - docBody.clientHeight / 3);
     docBody.scrollTo({ top, behavior: 'smooth' });
     if (window.innerWidth <= 1040) {
@@ -386,7 +413,7 @@ function jumpToClause(clauseId) {
 }
 
 function scrollPaneSmooth(container, ratio) {
-  if (!container) return;
+  if (!container || !state.autoMove) return;
   const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
   container.scrollTo({ top: Math.round(maxScroll * ratio), behavior: 'smooth' });
 }
@@ -1017,7 +1044,7 @@ async function runAutopilotTour() {
       renderScorecard();
       renderDocumentPane();
       scrollPaneSmooth(docBody, 0);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (state.autoMove) window.scrollTo({ top: 0, behavior: 'smooth' });
       narratorBadge.textContent = 'TOUR COMPLETE';
       narratorText.textContent = 'All traps fixed (100/100 FAIR · $0 exposure)! Click Print Addendum or try Scan Paper Camera!';
     }, 13000)
@@ -1133,7 +1160,7 @@ docBody.addEventListener('click', (e) => {
   const matchCard = rightBody.querySelector(`.trap-card [data-jump="${cid}"]`)?.closest('.trap-card');
   if (matchCard) {
     const top = Math.max(0, matchCard.offsetTop - rightBody.clientHeight / 3);
-    rightBody.scrollTo({ top, behavior: 'smooth' });
+    if (state.autoMove) rightBody.scrollTo({ top, behavior: 'smooth' });
   }
 });
 
@@ -1287,7 +1314,22 @@ let speaking = false;
 let speakAbort = null;
 let speakAudioCtx = null;
 let currentSpeakSource = null;
+let currentHtmlAudio = null;
 const speakBufferCache = new Map();
+const prebakedBlobUrls = new Map();
+const PREBAKED_DESPINA = new Set(['student-lease', 'freelance-dev', 'saas-membership']);
+
+function preloadDespinaClips() {
+  for (const key of ['student-lease', 'freelance-dev', 'saas-membership', 'all-fixed']) {
+    if (prebakedBlobUrls.has(key)) continue;
+    fetch(`/assets/audio/despina-${key}.mp3`)
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((blob) => {
+        if (blob) prebakedBlobUrls.set(key, URL.createObjectURL(blob));
+      })
+      .catch(() => {});
+  }
+}
 
 function getUnlockedAudioContext() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1312,11 +1354,18 @@ function stopSpeaking() {
     } catch {}
     currentSpeakSource = null;
   }
+  if (currentHtmlAudio) {
+    try {
+      currentHtmlAudio.pause();
+      currentHtmlAudio.currentTime = 0;
+    } catch {}
+    currentHtmlAudio = null;
+  }
   if ('speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }
   speaking = false;
-  if (speakBtnText) speakBtnText.textContent = 'Speak Verdict';
+  if (speakBtnText) speakBtnText.textContent = 'Despina';
 }
 
 function speakWithBrowserFallback(speechText) {
@@ -1362,7 +1411,6 @@ speakBtn?.addEventListener('click', async () => {
       ? `Here's your ClauseGuard verdict for ${state.audit.title}. ... Right now, the fairness score is ${exp.fairnessScore} out of 100. We found ${exp.totalFindings} hidden traps, totaling ${dollarsFormatted} dollars at risk. ... ${verdictShort}`.slice(0, 320)
       : `Great news on ${state.audit.title}. ... Your fairness score is now ${exp.fairnessScore} out of 100, with zero dollars in hidden fee traps left. ... You're ready to print your fair addendum and sign with confidence.`;
 
-  const PREBAKED_DESPINA = new Set(['student-lease', 'freelance-dev', 'saas-membership']);
   const prebakedKey =
     exp.currentExposureUsd === 0
       ? 'all-fixed'
@@ -1371,33 +1419,47 @@ speakBtn?.addEventListener('click', async () => {
       : null;
 
   speaking = true;
-  if (speakBtnText) speakBtnText.textContent = prebakedKey ? 'Stop Despina' : 'Despina...';
+
+  // Ultra-fast path (<20ms): play preloaded MP3 directly via HTML5 Audio inside the click gesture!
+  if (prebakedKey) {
+    const srcUrl = prebakedBlobUrls.get(prebakedKey) || `/assets/audio/despina-${prebakedKey}.mp3`;
+    const audio = new Audio(srcUrl);
+    currentHtmlAudio = audio;
+    audio.onended = () => {
+      if (currentHtmlAudio === audio) stopSpeaking();
+    };
+    audio.onerror = () => {
+      if (currentHtmlAudio === audio) speakWithBrowserFallback(speechText);
+    };
+    if (speakBtnText) speakBtnText.textContent = 'Stop Despina';
+    showToast('Despina speaking');
+    try {
+      await audio.play();
+      return;
+    } catch {
+      currentHtmlAudio = null;
+    }
+  }
+
+  if (speakBtnText) speakBtnText.textContent = 'Despina...';
 
   try {
-    const cacheKey = prebakedKey ? `prebaked:${prebakedKey}` : speechText;
-    let audioBytes = speakBufferCache.get(cacheKey);
+    let audioBytes = speakBufferCache.get(speechText);
     if (!audioBytes) {
       speakAbort = new AbortController();
-      let res;
-      if (prebakedKey) {
-        res = await fetch(`/assets/audio/despina-${prebakedKey}.mp3`, { signal: speakAbort.signal });
-      }
-      if (!res || !res.ok) {
-        if (speakBtnText) speakBtnText.textContent = 'Despina...';
-        res = await fetch('/api/speak', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: speakAbort.signal,
-          body: JSON.stringify({ text: speechText, voice: 'Despina' })
-        });
-      }
+      const res = await fetch('/api/speak', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: speakAbort.signal,
+        body: JSON.stringify({ text: speechText, voice: 'Despina' })
+      });
       speakAbort = null;
 
       if (!res.ok) {
         throw new Error(`Despina TTS HTTP ${res.status}`);
       }
       audioBytes = await res.arrayBuffer();
-      speakBufferCache.set(cacheKey, audioBytes);
+      speakBufferCache.set(speechText, audioBytes);
     }
 
     if (!speaking) return; // User cancelled while loading
@@ -1414,18 +1476,18 @@ speakBtn?.addEventListener('click', async () => {
       };
       currentSpeakSource = source;
       if (speakBtnText) speakBtnText.textContent = 'Stop Despina';
-      showToast('Speaking verdict with Gemini Despina voice');
+      showToast('Despina speaking');
       source.start(0);
     } else {
-      const mime = prebakedKey ? 'audio/mpeg' : 'audio/wav';
-      const blobUrl = URL.createObjectURL(new Blob([audioBytes], { type: mime }));
+      const blobUrl = URL.createObjectURL(new Blob([audioBytes], { type: 'audio/wav' }));
       const audio = new Audio(blobUrl);
+      currentHtmlAudio = audio;
       audio.onended = () => {
         URL.revokeObjectURL(blobUrl);
         stopSpeaking();
       };
       if (speakBtnText) speakBtnText.textContent = 'Stop Despina';
-      showToast('Speaking verdict with Gemini Despina voice');
+      showToast('Despina speaking');
       await audio.play();
     }
   } catch (err) {
@@ -1579,6 +1641,7 @@ async function init() {
   renderScorecard();
   renderDocumentPane();
   renderRightPane();
+  preloadDespinaClips();
   await loadEvalResults();
 
   if (params.get('tour') === '1') {

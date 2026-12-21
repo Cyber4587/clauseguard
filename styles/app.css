@@ -1602,6 +1602,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   .scan-result-actions { width: 100%; }
 }
 
+.automove-btn.is-on {
+  border-color: rgba(16, 185, 129, 0.52);
+  background: rgba(16, 185, 129, 0.12);
+  color: #6ee7b7;
+}
+.automove-btn.is-off {
+  opacity: 0.72;
+  border-color: var(--border);
+  color: var(--ink-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
