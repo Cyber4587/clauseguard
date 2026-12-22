@@ -9,12 +9,12 @@ export const CONTRACTS = [
     id: 'student-lease',
     featured: true,
     shortLabel: 'Student Apartment Lease',
-    title: 'Maple Ridge Residences — 12-Month Student Lease',
+    title: 'Maple Ridge Residences — 12-Month Student Lease (California)',
     category: 'Housing & Lease',
     counterparty: 'Maple Ridge Property Management LLC',
     baseValueUsd: 1450,
     unitLabel: 'Monthly Rent ($1,450/mo)',
-    text: `1. PREMISES AND TERM. Landlord leases Unit 4B at Maple Ridge Residences to Tenant for a twelve (12) month term commencing September 1, 2026 at a monthly rent of $1,450 due on the first of each month.
+    text: `1. PREMISES AND TERM. Landlord leases Unit 4B at Maple Ridge Residences, California to Tenant for a twelve (12) month term commencing September 1, 2026 at a monthly rent of $1,450 due on the first of each month.
 
 2. AUTOMATIC RENEWAL LOCK-IN. This Lease shall automatically renew for an additional full twelve (12) month term unless Tenant delivers written cancellation notice via certified physical mail at least ninety (90) days prior to expiration. Failure to notify binds Tenant to the full renewal term.
 
@@ -41,12 +41,12 @@ export const CONTRACTS = [
     id: 'freelance-dev',
     featured: true,
     shortLabel: 'Freelance Dev Contract',
-    title: 'Northstar Labs — Independent Contractor Agreement',
+    title: 'Northstar Labs UK — Independent Contractor Agreement (London)',
     category: 'Freelance & Tech',
-    counterparty: 'Northstar Digital Labs Inc.',
+    counterparty: 'Northstar Digital Labs Ltd (London, UK)',
     baseValueUsd: 6500,
-    unitLabel: 'Project Fee ($6,500)',
-    text: `1. SCOPE AND COMPENSATION. Contractor will design and build the web analytics MVP for a fixed fee of $6,500 upon Client's subjective satisfaction.
+    unitLabel: 'Project Fee (£6,500)',
+    text: `1. SCOPE AND COMPENSATION. Contractor in London, United Kingdom will design and build the web analytics MVP for a fixed fee of £6,500 upon Client's subjective satisfaction.
 
 2. INTELLECTUAL PROPERTY ASSIGNMENT. Contractor irrevocably assigns to Client all worldwide rights in any software, code, ideas, side projects, or open-source tools conceived or developed by Contractor during the term, whether on Client time or personal time, including pre-existing libraries incorporated into deliverables.
 
@@ -70,12 +70,12 @@ export const CONTRACTS = [
     id: 'saas-membership',
     featured: true,
     shortLabel: 'SaaS / Gym Lock-In',
-    title: 'ApexFit & CloudSuite — Annual Pro Subscription Terms',
+    title: 'ApexFit & CloudSuite — Annual Pro Subscription Terms (Lagos)',
     category: 'Subscriptions & Consumer',
-    counterparty: 'ApexFit Consumer Holdings Corp.',
-    baseValueUsd: 129,
-    unitLabel: 'Monthly Plan ($129/mo)',
-    text: `1. SUBSCRIPTION PLAN. Member enrolls in the Annual Pro Plan billed at $129 per month ($1,548/year) with instant access to all facilities and mobile analytics.
+    counterparty: 'ApexFit Consumer Holdings Nigeria Ltd (Lagos)',
+    baseValueUsd: 129000,
+    unitLabel: 'Monthly Plan (₦129,000/mo)',
+    text: `1. SUBSCRIPTION PLAN. Member in Lagos, Nigeria enrolls in the Annual Pro Plan billed at ₦129,000 per month (₦1,548,000/year) with instant access to all facilities and mobile analytics.
 
 2. SILENT AUTO-RENEWAL AND CANCELLATION. Your subscription automatically renews every 12 months at the full annual rate. To cancel, Member must send a notarized cancellation letter via certified physical mail at least 45 days before renewal; online or email cancellations are not accepted.
 
