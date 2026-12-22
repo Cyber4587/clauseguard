@@ -2352,10 +2352,85 @@ html, body {
 }
 
 @media (max-width: 640px) {
-  .topbar { padding: 0 14px; }
-  .workspace { padding: 12px 12px 28px; }
-  .command-bar { padding: 10px 12px; border-radius: 16px; }
-  .model-pill { display: none; }
-  .score-card { padding: 10px 12px; }
-  .score-big { font-size: 20px; }
+  .topbar {
+    height: auto;
+    min-height: 52px;
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .brand-name { font-size: 20px; }
+  .topbar-right { gap: 6px; }
+  .topbar-right .ghost-btn { padding: 5px 9px; font-size: 12px; }
+  .workspace {
+    width: 100%;
+    max-width: 100vw;
+    padding: 12px 12px 28px;
+    overflow-x: hidden;
+  }
+  .command-bar {
+    padding: 10px 12px;
+    border-radius: 16px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .preset-strip {
+    width: 100%;
+    gap: 6px;
+  }
+  .preset-chip {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .command-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  .command-actions .ghost-select,
+  #customLawInput {
+    grid-column: 1 / -1;
+    width: 100% !important;
+  }
+  .command-actions .ghost-btn,
+  .command-actions .primary-btn {
+    justify-content: center;
+    padding: 7px 10px;
+    font-size: 12px;
+    min-width: 0;
+  }
+  .score-card {
+    padding: 10px 11px;
+    min-width: 0;
+  }
+  .score-val-row {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .score-big { font-size: 19px; }
+  .score-sub { white-space: normal; font-size: 11px; }
+  .pane,
+  .pane-header,
+  .doc-head-left {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .doc-title { font-size: 18px; word-break: break-word; }
+  .tabs {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 5px 9px;
+    font-size: 11.5px;
+  }
+  .policy-strip {
+    border-radius: var(--radius-md);
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .policy-text {
+    white-space: normal;
+  }
 }

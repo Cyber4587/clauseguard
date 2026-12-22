@@ -228,3 +228,11 @@ test('8. Unknown US state or unspecified jurisdiction never defaults to Californ
   assert.notEqual(noJur.jurisdiction, 'us-ca');
   assert.equal(noJur.findings.some((f) => f.ruleId === 'CA_EXCESSIVE_DEPOSIT'), false);
 });
+
+test('9. Mobile CSS prevents fixed-height topbar overlap and horizontal overflow at <=640px', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
+  const mobileBlock = css.slice(css.lastIndexOf('@media (max-width: 640px)'));
+  assert.match(mobileBlock, /\.topbar\s*\{[^}]*height:\s*auto/i, 'Mobile .topbar must use height: auto so it never overlaps content');
+  assert.match(mobileBlock, /\.command-actions\s*\{[^}]*grid-template-columns:/i, 'Mobile .command-actions must fit inside 390px cleanly');
+});
