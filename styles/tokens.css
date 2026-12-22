@@ -1,42 +1,40 @@
-/* ClauseGuard — Claude & ChatGPT Frontier AI Workspace Tokens */
+/* ClauseGuard — Midnight Obsidian & Electric Cobalt + Claude/GPT Workspace Tokens */
 :root {
-  /* Warm Matte Charcoal Canvas (Claude + ChatGPT Dark) */
-  --bg: #1a1a19;
-  --bg-rail: #141413;
-  --surface: #232321;
-  --surface-subtle: #1e1e1c;
-  --surface-elevated: #2c2c2a;
-  --surface-hover: #323230;
+  --bg: #090d16;
+  --bg-rail: #0e1422;
+  --surface: #111827;
+  --surface-subtle: #0d1320;
+  --surface-elevated: #172033;
+  --surface-hover: #1c2840;
 
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
+  --border: rgba(148, 163, 184, 0.15);
+  --border-strong: rgba(148, 163, 184, 0.26);
 
-  --ink: #ecece9;
-  --ink-secondary: #b9b9b3;
-  --ink-muted: #8a8a84;
+  --ink: #f8fafc;
+  --ink-secondary: #cbd5e1;
+  --ink-muted: #94a3b8;
 
-  /* Claude Terracotta Accent + ChatGPT Crisp White Primary */
-  --accent: #d97757;
-  --accent-hover: #e58a6c;
-  --accent-soft: rgba(217, 119, 87, 0.14);
-  --accent-border: rgba(217, 119, 87, 0.38);
+  /* Electric Cobalt Primary + Surgical Semantic Telemetry */
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-border: rgba(59, 130, 246, 0.42);
 
-  --cta-bg: #f3f3f0;
-  --cta-hover: #ffffff;
-  --cta-ink: #171716;
+  --cta-bg: #3b82f6;
+  --cta-hover: #60a5fa;
+  --cta-ink: #ffffff;
 
-  /* Calm Editorial Semantic Telemetry */
-  --danger: #f27474;
-  --danger-soft: rgba(242, 116, 116, 0.11);
-  --danger-border: rgba(242, 116, 116, 0.32);
+  --danger: #f87171;
+  --danger-soft: rgba(239, 68, 68, 0.13);
+  --danger-border: rgba(239, 68, 68, 0.42);
 
-  --warning: #eab354;
-  --warning-soft: rgba(234, 179, 84, 0.11);
-  --warning-border: rgba(234, 179, 84, 0.32);
+  --warning: #fbbf24;
+  --warning-soft: rgba(245, 158, 11, 0.13);
+  --warning-border: rgba(245, 158, 11, 0.42);
 
-  --success: #4ec48e;
-  --success-soft: rgba(78, 196, 142, 0.12);
-  --success-border: rgba(78, 196, 142, 0.34);
+  --success: #34d399;
+  --success-soft: rgba(16, 185, 129, 0.14);
+  --success-border: rgba(16, 185, 129, 0.45);
 
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -46,7 +44,7 @@
   --radius-md: 14px;
   --radius-lg: 20px;
   --radius-pill: 999px;
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.22);
-  --shadow-md: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 32px -10px rgba(0, 0, 0, 0.55);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
