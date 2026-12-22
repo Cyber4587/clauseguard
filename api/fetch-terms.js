@@ -4,6 +4,8 @@
  * and extracts clean clause paragraphs for instant 1-click X-Ray auditing.
  */
 
+import { checkRateLimit } from './_rate-limit.js';
+
 const PRIVATE_HOSTS = [
   /^localhost$/i,
   /^127\./,
@@ -87,6 +89,42 @@ async function readJsonBody(req) {
   });
 }
 
+export async function fetchWithRedirectValidation(startUrl, fetchImpl = fetch, { maxRedirects = 3, signal } = {}) {
+  let currentUrl = startUrl;
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const check = validatePublicTermsUrl(currentUrl);
+    if (!check.ok) return { ok: false, error: check.error };
+
+    const resp = await fetchImpl(check.url, {
+      method: 'GET',
+      redirect: 'manual',
+      signal,
+      headers: { 'User-Agent': 'ClauseGuard-TermsScanner/2.0 (+https://clauseguard-rsqy.vercel.app)' }
+    });
+
+    if (resp.status >= 300 && resp.status < 400) {
+      const location = resp.headers?.get?.('location') || resp.headers?.location || '';
+      if (!location) return { ok: false, error: 'Redirect response missing Location header.' };
+      if (hop === maxRedirects) return { ok: false, error: 'Too many redirects while fetching URL.' };
+      let resolved;
+      try {
+        resolved = new URL(location, check.url).toString();
+      } catch {
+        return { ok: false, error: 'Invalid redirect target URL.' };
+      }
+      const nextCheck = validatePublicTermsUrl(resolved);
+      if (!nextCheck.ok) {
+        return { ok: false, error: `Blocked redirect to unsafe host: ${nextCheck.error}` };
+      }
+      currentUrl = nextCheck.url;
+      continue;
+    }
+
+    return { ok: true, resp, finalUrl: check.url, finalHost: check.host };
+  }
+  return { ok: false, error: 'Too many redirects while fetching URL.' };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -101,6 +139,14 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.statusCode = 405;
     res.end(JSON.stringify({ ok: false, error: 'Use POST /api/fetch-terms' }));
+    return;
+  }
+
+  const rl = checkRateLimit(req, { limit: 15, windowMs: 60_000, keyPrefix: 'fetch-terms' });
+  if (!rl.ok) {
+    res.statusCode = 429;
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    res.end(JSON.stringify({ ok: false, error: `Rate limit exceeded. Try again in ${rl.retryAfterSec}s.` }));
     return;
   }
 
@@ -123,14 +169,15 @@ export default async function handler(req, res) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 7000);
   try {
-    const resp = await fetch(check.url, {
-      method: 'GET',
-      redirect: 'follow',
-      signal: controller.signal,
-      headers: { 'User-Agent': 'ClauseGuard-TermsScanner/2.0 (+https://clauseguard-rsqy.vercel.app)' }
-    });
+    const fetched = await fetchWithRedirectValidation(check.url, fetch, { maxRedirects: 3, signal: controller.signal });
     clearTimeout(timer);
+    if (!fetched.ok) {
+      res.statusCode = 400;
+      res.end(JSON.stringify({ ok: false, error: fetched.error }));
+      return;
+    }
 
+    const { resp, finalUrl, finalHost } = fetched;
     if (!resp.ok) {
       res.statusCode = 400;
       res.end(JSON.stringify({ ok: false, error: `Target URL returned HTTP ${resp.status}. Try pasting the text directly.` }));
@@ -149,9 +196,9 @@ export default async function handler(req, res) {
     res.end(
       JSON.stringify({
         ok: true,
-        url: check.url,
+        url: finalUrl,
         title: pageTitle,
-        counterparty: check.host.replace(/^www\./, ''),
+        counterparty: finalHost.replace(/^www\./, ''),
         extractedText: text
       })
     );

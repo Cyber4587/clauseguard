@@ -5,6 +5,7 @@
  */
 
 import { callGeminiStructured, isDemoModeEnabled } from '../engine/gemini.js';
+import { checkRateLimit } from './_rate-limit.js';
 
 const NEGOTIATE_SCHEMA = {
   type: 'OBJECT',
@@ -85,6 +86,14 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.statusCode = 405;
     res.end(JSON.stringify({ ok: false, error: 'Use POST /api/negotiate' }));
+    return;
+  }
+
+  const rl = checkRateLimit(req, { limit: 25, windowMs: 60_000, keyPrefix: 'negotiate' });
+  if (!rl.ok) {
+    res.statusCode = 429;
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    res.end(JSON.stringify({ ok: false, error: `Rate limit exceeded. Try again in ${rl.retryAfterSec}s.` }));
     return;
   }
 

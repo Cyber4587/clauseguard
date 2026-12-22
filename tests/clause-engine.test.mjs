@@ -9,7 +9,8 @@ import {
   computeWordDiff
 } from '../engine/clause-rules.js';
 import { auditContract } from '../engine/analyzer.js';
-import { validatePublicTermsUrl } from '../api/fetch-terms.js';
+import { validatePublicTermsUrl, fetchWithRedirectValidation } from '../api/fetch-terms.js';
+import { checkRateLimit, resetRateLimitsForTests } from '../api/_rate-limit.js';
 import { pcmToWav } from '../api/speak.js';
 import { resolveJurisdictionFromGeo } from '../api/geo.js';
 
@@ -235,4 +236,29 @@ test('9. Mobile CSS prevents fixed-height topbar overlap and horizontal overflow
   const mobileBlock = css.slice(css.lastIndexOf('@media (max-width: 640px)'));
   assert.match(mobileBlock, /\.topbar\s*\{[^}]*height:\s*auto/i, 'Mobile .topbar must use height: auto so it never overlaps content');
   assert.match(mobileBlock, /\.command-actions\s*\{[^}]*grid-template-columns:/i, 'Mobile .command-actions must fit inside 390px cleanly');
+});
+
+test('10. Rate limiter blocks bursts, redirect check blocks private SSRF hops, and UI has legal & privacy notices', async () => {
+  resetRateLimitsForTests();
+  const fakeReq = { headers: { 'x-forwarded-for': '203.0.113.9' } };
+  assert.equal(checkRateLimit(fakeReq, { limit: 2, windowMs: 60_000, keyPrefix: 'test' }).ok, true);
+  assert.equal(checkRateLimit(fakeReq, { limit: 2, windowMs: 60_000, keyPrefix: 'test' }).ok, true);
+  const blocked = checkRateLimit(fakeReq, { limit: 2, windowMs: 60_000, keyPrefix: 'test' });
+  assert.equal(blocked.ok, false);
+  assert.ok(blocked.retryAfterSec >= 1);
+
+  // Redirect to loopback / cloud metadata must be blocked
+  const mockFetch = async () => ({
+    status: 302,
+    headers: new Headers({ location: 'http://169.254.169.254/latest/meta-data/' })
+  });
+  const redir = await fetchWithRedirectValidation('https://example.com/terms', mockFetch);
+  assert.equal(redir.ok, false);
+  assert.match(redir.error, /blocked redirect/i);
+
+  const fs = await import('node:fs');
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /Not Legal Advice/i);
+  assert.match(html, /Google Gemini API/i);
+  assert.match(html, /does not store/i);
 });
