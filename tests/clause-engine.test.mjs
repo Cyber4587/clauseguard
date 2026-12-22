@@ -262,3 +262,18 @@ test('10. Rate limiter blocks bursts, redirect check blocks private SSRF hops, a
   assert.match(html, /Google Gemini API/i);
   assert.match(html, /does not store/i);
 });
+
+test('11. README and SUBMISSION_KIT match real eval results and honest safety claims', async () => {
+  const fs = await import('node:fs');
+  const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  const kit = fs.readFileSync(new URL('../SUBMISSION_KIT.md', import.meta.url), 'utf8');
+  const evalJson = JSON.parse(fs.readFileSync(new URL('../eval/results.json', import.meta.url), 'utf8'));
+
+  assert.match(readme, new RegExp(`${evalJson.summary.totalMatchedTraps}\\s*/\\s*${evalJson.summary.totalExpectedTraps}`));
+  assert.match(readme, /21 \/ 21 PASS/);
+  assert.match(readme, /Proposed changes: not yet agreed/i);
+  assert.match(readme, /Not Legal Advice/i);
+  assert.match(kit, /21 \/ 21 PASS/);
+  assert.match(kit, /Proposed changes: not yet agreed/i);
+  assert.doesNotMatch(kit, /Editorial Warm Paper/i);
+});

@@ -1,58 +1,51 @@
-# ClauseGuard — Visual Contract & Fee-Trap X-Ray
+# ClauseGuard — Contract & Fee-Trap X-Ray
 
-> Built for **Syntax Hacks 2026** · **Live App:** [https://clauseguard-rsqy.vercel.app](https://clauseguard-rsqy.vercel.app) · **Auto-Pilot Tour:** [https://clauseguard-rsqy.vercel.app/?tour=1](https://clauseguard-rsqy.vercel.app/?tour=1) · Spot predatory contract traps, simulate hidden dollar costs at 60fps, and generate side-by-side fair redlines & counter-negotiation scripts before you sign.
+> Built for **Syntax Hacks 2026** · **Live App:** [https://clauseguard-rsqy.vercel.app](https://clauseguard-rsqy.vercel.app) · **Auto-Pilot Tour:** [https://clauseguard-rsqy.vercel.app/?tour=1](https://clauseguard-rsqy.vercel.app/?tour=1) · Spot risky contract clauses, estimate dollar exposure with transparent formulas, and draft proposed redlines & counter-negotiation emails before you sign.
 
-![ClauseGuard Hero — Lease X-Ray & Word-Level Redline Diffs](docs/01-hero-lease-xray.png)
+## How ClauseGuard Works
 
-## Why ClauseGuard Is Not a ChatGPT Wrapper
-
-1. **Multimodal Contract Ingestion:** Test 3 realistic preset contracts in 1 click, paste any custom lease/offer/terms, or **upload a photo/screenshot of a printed contract** (client-side compressed JPEG → Gemini Vision OCR).
-2. **Deterministic 12-Rule Statutory & Fee-Trap Engine (`engine/clause-rules.js`):** Runs in **`1.33 ms`** to detect silent auto-renewals, disguised non-refundable deposit fees, compounding late penalties, overbroad IP grabs, unlimited liability, broad non-competes, unilateral price hikes, habitability waivers, and perpetual data-resale licenses.
-3. **Live 60fps What-If Dollar Exposure Simulator:** Drag sliders for *Missed Cancellation Window*, *Late Payment Days*, and *Early Exit Months* — or toggle **`Accept Fair Redline`** on individual clauses — to watch **Fairness Score (`0–100`)**, **Hidden Dollar Exposure**, and **Savings** recalculate instantaneously at 60fps.
-4. **Inline Word-Level Redline Diffs & Counter-Negotiation Packet:** Every flagged clause includes a crisp LCS word-level diff (red strikethrough / green fair rewrite), a ready-to-send **Counter-Negotiation Email**, predicted **Counterparty Pushback Replies**, and a 1-click downloadable **`.md` Redline Packet**.
-5. **1-Click `Auto-Pilot Tour`:** Hands-free guided walkthrough for judges and first-time users (`?tour=1`).
-
----
-
-## Live 60fps Simulator & Inline Redline Proof
-
-![ClauseGuard 60fps What-If Simulator & Applied Redlines](docs/02-redlines-and-simulator.png)
+1. **Multimodal Contract Ingestion:** Review 3 sample contracts, paste custom text, scan a public Terms URL (with SSRF and redirect-hop validation), or upload a photo/PDF of a printed contract (compressed client-side JPEG → Google Gemini Vision OCR).
+2. **Negation-Aware Deterministic Rule Engine (`engine/clause-rules.js`):** Runs 13 deterministic rules (12 general patterns + California AB 12 deposit cap with small-landlord & service-member exceptions) in **`1.33 ms`** mean latency while ignoring negated sentences.
+3. **Honest Scoring & Citations:**
+   - Never displays `100/100` or `"Safe"` when zero rules match — explicitly states **Manual Review Needed**.
+   - Maps verified per-country statutory citations where known and explicitly labels all other patterns **`Unverified`**.
+   - Labels all selected edits as **`Proposed changes: not yet agreed`** and preserves original clause numbering/headings.
+4. **Live 60fps What-If Exposure Estimator:** Drag sliders for *Missed Cancellation Window*, *Late Payment Days*, and *Early Exit Months* — every figure is clearly labeled as an **estimate** with its exact calculation formula shown inline.
+5. **Legal, Privacy & Security Guardrails:** Explicit **Not Legal Advice** disclaimer, honest **Privacy & Uploaded Files** notice (files are sent to `/api/audit` and forwarded to Google Gemini API in memory without database storage), per-IP rate limiting (`429`), and redirect-checked SSRF protection on `/api/fetch-terms`.
 
 ---
 
 ## Reproducible 6-Contract Benchmark (`npm run eval`)
 
-![ClauseGuard Under the Hood & Eval Inspector](docs/03-negotiation-and-eval.png)
+Measured live against **`gemini-3.1-flash-lite`** across **6 fixture contracts (22 labeled traps)** — reproducible anytime via `npm run eval` (saved in [`eval/results.json`](eval/results.json)):
 
-Measured live against **`gemini-3.1-flash-lite`** across **6 realistic contracts (22 labeled predatory traps)** — reproducible anytime via `npm run eval` (saved in [`eval/results.json`](eval/results.json)):
-
-| Metric | Verified Live Result |
+| Metric | Verified Result |
 |---|---|
-| **Predatory Trap Recall** | **100% (22 / 22)** |
+| **Fixture Trap Recall** | **100% (22 / 22)** |
 | **Clause Citation Grounding** | **100%** |
 | **Mean Deterministic Rules Latency** | **1.33 ms** |
 | **Mean End-to-End Live Hybrid Latency** | **2.58 s** (6/6 live Gemini runs) |
-| **Automated Unit Tests (`npm test`)** | **6 / 6 PASS** |
+| **Automated Unit Tests (`npm test`)** | **21 / 21 PASS** |
 
-| Contract | Category | Trap Recall | Baseline Exposure | Citation Grounding | Live Latency |
+| Contract | Category | Fixture Recall | Est. Baseline Exposure | Citation Grounding | Live Latency |
 |---|---|---:|---:|---:|---:|
-| `student-lease` | Housing & Lease | 5/5 | $16,450 | 100% | 3.45 s |
-| `freelance-dev` | Freelance & Tech | 4/4 | $21,675 | 100% | 2.74 s |
-| `saas-membership` | Subscriptions | 4/4 | $4,741 | 100% | 2.22 s |
-| `internship-offer` | Employment | 3/3 | $6,310 | 100% | 2.95 s |
-| `car-rental` | Travel & Consumer | 3/3 | $4,030 | 100% | 1.95 s |
-| `creator-sponsorship` | Creator Economy | 3/3 | $18,250 | 100% | 2.19 s |
+| `student-lease` | Housing & Lease | 5/5 | Est. $16,450 | 100% | 3.45 s |
+| `freelance-dev` | Freelance & Tech | 4/4 | Est. $21,675 | 100% | 2.74 s |
+| `saas-membership` | Subscriptions | 4/4 | Est. $4,741 | 100% | 2.22 s |
+| `internship-offer` | Employment | 3/3 | Est. $6,310 | 100% | 2.95 s |
+| `car-rental` | Travel & Consumer | 3/3 | Est. $4,030 | 100% | 1.95 s |
+| `creator-sponsorship` | Creator Economy | 3/3 | Est. $18,250 | 100% | 2.19 s |
 
 ---
 
 ## Quick Start
 
 ```bash
-# 1. Configure your free Gemini API key (Google AI Studio)
+# 1. Configure your Gemini API key (Google AI Studio)
 cp .env.example .env.local
 # Edit .env.local -> GEMINI_API_KEY=your_key_here
 
-# 2. Run deterministic unit tests (6/6 pass in <1s)
+# 2. Run automated unit tests (21/21 pass in <1s)
 npm test
 
 # 3. Run the live 6-contract benchmark
@@ -66,6 +59,6 @@ npm run dev
 npm run build
 ```
 
-## License
+## Disclaimer & License
 
-MIT © 2026 Bill Collins
+ClauseGuard is an educational software tool, not legal advice. MIT © 2026 Bill Collins
