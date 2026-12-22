@@ -8,7 +8,7 @@ import { computeFinancialExposure, computeWordDiff } from '../engine/clause-rule
 const state = {
   contracts: getFeaturedContracts(),
   selectedId: 'student-lease',
-  jurisdiction: 'global',
+  jurisdiction: '',
   customJurisdiction: '',
   autoMove: (() => {
     try {
@@ -334,7 +334,9 @@ function renderDocumentPane() {
   const clauses = state.audit?.clauses || [];
 
   const activeCountry =
-    state.jurisdiction === 'custom' && state.customJurisdiction
+    !state.jurisdiction
+      ? 'PICK COUNTRY'
+      : state.jurisdiction === 'custom' && state.customJurisdiction
       ? state.customJurisdiction
       : (POLICY_DETAILS[state.jurisdiction] || POLICY_DETAILS.global).country;
   docCategory.textContent = `${state.audit?.category || preset?.category || 'CONTRACT'} · ${activeCountry.toUpperCase()}`;
@@ -923,6 +925,11 @@ async function sendSparringMove(userMessage) {
 // --- API Audit Call ---
 async function runAudit(extraPayload = null, options = {}) {
   if (state.loading) return;
+  if (!state.jurisdiction && !options?.silent) {
+    showToast('Pick your country/law first (or choose Global Standard)');
+    jurisdictionSelect?.focus();
+    return;
+  }
   stopSpeaking();
   state.loading = true;
   auditBtn.disabled = true;
@@ -1419,6 +1426,11 @@ function renderPolicyStrip(sourceLabel = 'ACTIVE POLICY') {
   const textEl = document.getElementById('policyText');
   if (!textEl) return;
   if (badgeEl) badgeEl.textContent = sourceLabel;
+  if (!state.jurisdiction) {
+    if (badgeEl) badgeEl.textContent = 'PICK COUNTRY';
+    textEl.innerHTML = '<strong>Choose your country or state above</strong> before running X-Ray — ClauseGuard will not guess California or invent local laws.';
+    return;
+  }
   if (state.jurisdiction === 'custom' && state.customJurisdiction) {
     textEl.innerHTML = `<strong>${escapeHtml(state.customJurisdiction)}</strong> — Applied to all clause risk checks &amp; statutory citations`;
     return;
@@ -1468,17 +1480,7 @@ function applyDetectedJurisdiction(det, sourceLabel) {
 
 let userLocalGeo = { jurisdiction: 'global', countryName: 'Global Standard', sourceLabel: 'ACTIVE POLICY' };
 
-function detectJurisdictionFromContractText(text = '', counterparty = '', contractId = '') {
-  if (contractId === 'student-lease') {
-    return { jurisdiction: 'us-ca', sourceLabel: 'CONTRACT POLICY · US LEASE' };
-  }
-  if (contractId === 'freelance-dev') {
-    return { jurisdiction: 'us-ny', sourceLabel: 'CONTRACT POLICY · US FREELANCE' };
-  }
-  if (contractId === 'saas-membership') {
-    return { jurisdiction: 'global', sourceLabel: 'CONTRACT POLICY · CONSUMER SAAS' };
-  }
-
+function detectJurisdictionFromContractText(text = '', counterparty = '') {
   const hay = `${text} ${counterparty}`;
   if (/\b(nigeria|lagos|abuja|fccpc|ndpa|naira)\b|₦|\bngn\b/i.test(hay)) {
     return { jurisdiction: 'ng-lagos', sourceLabel: 'DETECTED FROM CONTRACT · NG' };
@@ -1522,48 +1524,18 @@ function detectJurisdictionFromContractText(text = '', counterparty = '', contra
   if (/\b(singapore|sgd)\b/i.test(hay)) {
     return { jurisdiction: 'sg', sourceLabel: 'DETECTED FROM CONTRACT · SG' };
   }
-  if (/\b(delaware|united states|u\.s\.a\.|llc|inc\.|corp\.|usd)\b|\$/i.test(hay)) {
-    return { jurisdiction: 'us-ca', sourceLabel: 'DETECTED FROM CONTRACT · US' };
-  }
   return null;
 }
 
 function syncPolicyForSelectedContract() {
-  if (state.selectedId === 'custom') {
-    const detected = detectJurisdictionFromContractText(state.custom.text, state.custom.counterparty, 'custom');
-    if (detected) {
-      applyDetectedJurisdiction(detected, detected.sourceLabel);
-    } else {
-      applyDetectedJurisdiction(userLocalGeo, userLocalGeo.sourceLabel);
-    }
-    return;
-  }
-  const preset = getContractById(state.selectedId);
-  const detected = detectJurisdictionFromContractText(preset?.text, preset?.counterparty, preset?.id);
-  if (detected) {
-    applyDetectedJurisdiction(detected, detected.sourceLabel);
-  }
+  // Never default to California — keep user's explicit selection or ask them to pick
+  renderPolicyStrip(state.jurisdiction ? 'ACTIVE POLICY' : 'PICK COUNTRY');
 }
 
 async function autoDetectJurisdiction() {
-  // 1. Instant 0ms browser timezone/locale detection (stored as user's local fallback)
-  const browserDet = detectJurisdictionFromBrowser();
-  userLocalGeo = {
-    ...browserDet,
-    sourceLabel: browserDet.jurisdiction === 'global' ? 'ACTIVE POLICY' : 'YOUR LOCATION'
-  };
-  // 2. Refine user's local fallback with Vercel Edge IP country header (/api/geo)
-  try {
-    const r = await fetch('/api/geo');
-    if (r.ok) {
-      const data = await r.json();
-      if (data?.ok && data.detected && data.jurisdiction) {
-        userLocalGeo = { ...data, sourceLabel: `YOUR LOCATION · ${data.countryCode || 'IP'}` };
-      }
-    }
-  } catch {}
-  // 3. Apply the contract's own detected country/policy first (falls back to user's location)
-  syncPolicyForSelectedContract();
+  // Ask the user to pick their country explicitly instead of silently defaulting to California
+  if (jurisdictionSelect) jurisdictionSelect.value = state.jurisdiction;
+  renderPolicyStrip('PICK COUNTRY');
 }
 
 // --- Jurisdiction Lens Switcher (15 Presets + Custom Country/Law) ---

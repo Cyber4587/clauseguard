@@ -218,3 +218,13 @@ test('7. Selecting all redlines shows "Proposed changes: not yet agreed" instead
   assert.equal(allProposed.riskGrade, 'PROPOSED CHANGES: NOT YET AGREED');
   assert.doesNotMatch(allProposed.riskGrade, /safe|fair/i);
 });
+
+test('8. Unknown US state or unspecified jurisdiction never defaults to California', async () => {
+  const usUnknown = resolveJurisdictionFromGeo('US', '');
+  assert.notEqual(usUnknown.jurisdiction, 'us-ca', 'US without state must not default to California');
+  assert.equal(resolveJurisdictionFromGeo('US', 'CA').jurisdiction, 'us-ca');
+
+  const noJur = await auditContract({ contractId: 'student-lease', jurisdiction: '', demoMode: true });
+  assert.notEqual(noJur.jurisdiction, 'us-ca');
+  assert.equal(noJur.findings.some((f) => f.ruleId === 'CA_EXCESSIVE_DEPOSIT'), false);
+});

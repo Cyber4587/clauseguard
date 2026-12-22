@@ -61,8 +61,9 @@
       <div class="preset-strip" id="presetStrip" role="tablist" aria-label="Sample Contracts"></div>
 
       <div class="command-actions">
-        <select id="jurisdictionSelect" class="ghost-select" aria-label="Jurisdiction law lens" title="Tailor statutory citations to local country or custom law">
-          <option value="global">Law: Global Standard</option>
+        <select id="jurisdictionSelect" class="ghost-select" aria-label="Jurisdiction law lens" title="Pick your country or local law">
+          <option value="" selected>Pick Country / Law...</option>
+          <option value="global">Law: Global Standard (Unverified)</option>
           <option value="us-ca">Law: USA — California</option>
           <option value="us-ny">Law: USA — New York</option>
           <option value="us-tx">Law: USA — Texas</option>
@@ -122,10 +123,10 @@
       <button type="button" class="mini-btn" id="narratorStopBtn">Dismiss</button>
     </div>
 
-    <!-- Auto-Detected Country & Laid-Down Legal Policy Strip -->
+    <!-- Active Country & Laid-Down Legal Policy Strip -->
     <div class="policy-strip" id="policyStrip" aria-live="polite">
-      <span class="policy-badge" id="policyBadge">AUTO-DETECTED</span>
-      <span class="policy-text" id="policyText">Detecting your country &amp; applicable consumer protection policy...</span>
+      <span class="policy-badge" id="policyBadge">PICK COUNTRY</span>
+      <span class="policy-text" id="policyText">Select your country or jurisdiction above before running X-Ray so verified local citations apply.</span>
     </div>
 
     <!-- Live 60fps Financial Exposure & Fairness Scorecard -->

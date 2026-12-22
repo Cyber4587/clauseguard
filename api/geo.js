@@ -35,9 +35,10 @@ export function resolveJurisdictionFromGeo(countryCode = '', regionCode = '') {
   } catch {}
 
   if (cc === 'US') {
+    if (rc === 'CA') return { detected: true, jurisdiction: 'us-ca', countryCode: cc, countryName: 'United States (California)' };
     if (rc === 'NY') return { detected: true, jurisdiction: 'us-ny', countryCode: cc, countryName: 'United States (New York)' };
     if (rc === 'TX') return { detected: true, jurisdiction: 'us-tx', countryCode: cc, countryName: 'United States (Texas)' };
-    return { detected: true, jurisdiction: 'us-ca', countryCode: cc, countryName: rc ? `United States (${rc})` : 'United States' };
+    return { detected: false, jurisdiction: '', countryCode: cc, countryName: 'United States (pick state)' };
   }
   if (COUNTRY_TO_JURISDICTION[cc]) {
     return { detected: true, jurisdiction: COUNTRY_TO_JURISDICTION[cc], countryCode: cc, countryName };
