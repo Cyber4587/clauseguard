@@ -374,7 +374,7 @@ function renderDocumentPane() {
       if (top) {
         if (allAccepted) {
           cls = 'risk-fixed';
-          badge = `<span class="sev-tag FIXED">REDLINE APPLIED</span>`;
+          badge = `<span class="sev-tag FIXED">PROPOSED CHANGE</span>`;
         } else {
           cls = `risk-${top.severity.toLowerCase()}`;
           badge = `<span class="sev-tag ${top.severity}">${top.severity} TRAP</span>`;
@@ -465,7 +465,7 @@ function buildCleanContractText() {
     if (state.acceptedIds.has(f.id)) rewriteByClause.set(f.clauseId, f.fairRewrite);
   }
   return [
-    `${a.title} (Redlined Safe Draft — ClauseGuard)`,
+    `${a.title} (Proposed Changes — Not Yet Agreed — ClauseGuard)`,
     '='.repeat(54),
     '',
     ...a.clauses.map((c) => rewriteByClause.get(c.id) || c.text)
@@ -614,7 +614,7 @@ function renderRightPane() {
               <div class="trap-actions">
                 <span class="pane-hint">${f.source === 'gemini-semantic' ? 'Gemini Semantic Audit' : 'Deterministic Statutory Rule'}</span>
                 <button type="button" class="mini-btn ${accepted ? 'accepted' : ''}" data-toggle-redline="${f.id}">
-                  ${accepted ? '✓ Fair Redline Accepted' : 'Accept Fair Redline'}
+                  ${accepted ? '✓ Proposed Change Selected' : 'Propose Fair Change'}
                 </button>
               </div>
             </article>
@@ -1119,7 +1119,7 @@ async function runAutopilotTour() {
       scrollPaneSmooth(docBody, 0);
       if (state.autoMove) window.scrollTo({ top: 0, behavior: 'smooth' });
       narratorBadge.textContent = 'TOUR COMPLETE';
-      narratorText.textContent = 'All traps fixed (100/100 FAIR · $0 exposure)! Click Print Addendum or try Scan Paper Camera!';
+      narratorText.textContent = 'Proposed changes: not yet agreed. Click Export to print an addendum or send your negotiation email.';
     }, 13000)
   );
 }
@@ -1701,7 +1701,7 @@ speakBtn?.addEventListener('click', async () => {
   const speechText =
     exp.currentExposureUsd > 0
       ? `Here's your ClauseGuard verdict for ${state.audit.title}. ... Right now, the fairness score is ${exp.fairnessScore} out of 100. We found ${exp.totalFindings} hidden traps, totaling ${dollarsFormatted} dollars at risk. ... ${verdictShort}`.slice(0, 320)
-      : `Great news on ${state.audit.title}. ... Your fairness score is now ${exp.fairnessScore} out of 100, with zero dollars in hidden fee traps left. ... You're ready to print your fair addendum and sign with confidence.`;
+      : `Proposed changes selected for ${state.audit.title}. ... Remember these changes are not yet agreed until both parties sign the addendum.`;
 
   const prebakedKey =
     exp.currentExposureUsd === 0

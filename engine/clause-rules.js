@@ -476,8 +476,10 @@ export function computeFinancialExposure(
   const fairnessScore = needsManualReview ? null : Math.max(12, Math.min(100, 100 - penaltyPoints));
   const riskGrade = needsManualReview
     ? 'MANUAL REVIEW NEEDED'
+    : acceptedSet.size > 0 && currentExposureUsd === 0
+    ? 'PROPOSED CHANGES: NOT YET AGREED'
     : fairnessScore >= 85
-    ? 'FAIR'
+    ? 'PROPOSED CHANGES: NOT YET AGREED'
     : fairnessScore >= 65
     ? 'CAUTION'
     : fairnessScore >= 40

@@ -49,7 +49,7 @@ test('computeFinancialExposure reacts accurately to What-If sliders and accepted
   assert.equal(afterRedlines.currentExposureUsd, 0);
   assert.equal(afterRedlines.savedUsd, highSim.rawExposureUsd);
   assert.equal(afterRedlines.fairnessScore, 100);
-  assert.equal(afterRedlines.riskGrade, 'FAIR');
+  assert.equal(afterRedlines.riskGrade, 'PROPOSED CHANGES: NOT YET AGREED');
 });
 
 test('computeWordDiff highlights deletions and additions cleanly', () => {
@@ -205,4 +205,16 @@ test('6. Financial exposure is explicitly marked as estimate and includes transp
     assert.ok(item.formula.length > 5, `Item ${item.clauseId} must include a non-empty estimate formula`);
     assert.match(item.formula, /est/i);
   }
+});
+
+test('7. Selecting all redlines shows "Proposed changes: not yet agreed" instead of Safe to Sign / FAIR', () => {
+  const lease = getContractById('student-lease');
+  const det = detectDeterministicTraps(lease.text, lease.baseValueUsd);
+  const allProposed = computeFinancialExposure(
+    det.findings,
+    { missedCancelWindow: true, lateDays: 5, earlyExitMonths: 1 },
+    det.findings.map((f) => f.id)
+  );
+  assert.equal(allProposed.riskGrade, 'PROPOSED CHANGES: NOT YET AGREED');
+  assert.doesNotMatch(allProposed.riskGrade, /safe|fair/i);
 });
