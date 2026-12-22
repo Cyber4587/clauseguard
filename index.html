@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles/tokens.css?v=20261222f" />
-  <link rel="stylesheet" href="/styles/app.css?v=20261222f" />
+  <link rel="stylesheet" href="/styles/tokens.css?v=20261222g" />
+  <link rel="stylesheet" href="/styles/app.css?v=20261222g" />
 </head>
 <body>
   <header class="topbar">
@@ -24,13 +24,12 @@
       <div class="brand">
         <img src="/assets/favicon.svg" alt="ClauseGuard logo" class="brand-icon" width="24" height="24" />
         <span class="brand-name">ClauseGuard</span>
-        <span class="model-pill" title="Hybrid 12-Rule Statutory Engine + Gemini">X-Ray 3.5</span>
       </div>
     </div>
 
     <div class="topbar-right">
       <input type="file" id="photoInput" accept="image/*,.pdf,.txt,.md" hidden />
-      <button type="button" id="speakBtn" class="ghost-btn" title="Listen to Despina explain this contract aloud">
+      <button type="button" id="speakBtn" class="ghost-btn" disabled title="Listen to Despina explain this contract aloud">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
         <span id="speakBtnText">Despina</span>
       </button>
@@ -122,17 +121,6 @@
       </div>
       <button type="button" class="mini-btn" id="narratorStopBtn">Dismiss</button>
     </div>
-
-    <!-- Clean Scan Result Status Strip (Single Despina lives in Topbar) -->
-    <section class="scan-result-banner" id="scanResultBanner" hidden aria-live="polite">
-      <div class="scan-result-main">
-        <span class="scan-result-pill" id="scanResultPill">X-RAY COMPLETE</span>
-        <div class="scan-result-copy">
-          <strong id="scanResultHeadline">4 Hidden Traps Found — $2,950 at Risk</strong>
-          <p id="scanResultSub">Plain-English redlines and negotiation scripts are ready below.</p>
-        </div>
-      </div>
-    </section>
 
     <!-- Auto-Detected Country & Laid-Down Legal Policy Strip -->
     <div class="policy-strip" id="policyStrip" aria-live="polite">
@@ -259,31 +247,17 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- 2027 Cinematic Live X-Ray Scan HUD Overlay -->
+  <!-- Lightweight Floating Scan Status Pill -->
   <div class="scan-overlay" id="scanOverlay" aria-hidden="true" role="status" aria-live="assertive">
     <div class="scan-hud-card">
-      <div class="scan-radar-box">
-        <div class="scan-laser-line"></div>
-        <svg class="scan-shield-icon" width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-          <line x1="7" y1="12" x2="17" y2="12"></line>
-        </svg>
-      </div>
       <div class="scan-hud-badge">
         <span class="scan-live-dot"></span>
-        <span>LIVE AI X-RAY ACTIVE</span>
         <span class="scan-timer" id="scanHudTimer">0.0s</span>
       </div>
-      <h2 class="scan-hud-title" id="scanHudTitle">SCANNING CONTRACT...</h2>
-      <p class="scan-hud-sub" id="scanHudSub">Extracting clauses and checking statutory fee traps</p>
-      <div class="scan-steps" id="scanHudSteps">
-        <div class="scan-step active" data-step="0"><span>1</span> Reading Document</div>
-        <div class="scan-step" data-step="1"><span>2</span> Detecting Traps</div>
-        <div class="scan-step" data-step="2"><span>3</span> Calculating $ Risk</div>
-      </div>
+      <span class="scan-hud-title" id="scanHudTitle">Running Contract X-Ray...</span>
     </div>
   </div>
 
-  <script type="module" src="/web/client.js?v=20261222f"></script>
+  <script type="module" src="/web/client.js?v=20261222g"></script>
 </body>
 </html>

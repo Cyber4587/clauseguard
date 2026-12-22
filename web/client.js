@@ -67,49 +67,17 @@ const inspectorBtn = document.getElementById('inspectorBtn');
 const inspectorDrawer = document.getElementById('inspectorDrawer');
 const scanOverlay = document.getElementById('scanOverlay');
 const scanHudTitle = document.getElementById('scanHudTitle');
-const scanHudSub = document.getElementById('scanHudSub');
 const scanHudTimer = document.getElementById('scanHudTimer');
-const scanHudSteps = document.getElementById('scanHudSteps');
-const scanResultBanner = document.getElementById('scanResultBanner');
-const scanResultPill = document.getElementById('scanResultPill');
-const scanResultHeadline = document.getElementById('scanResultHeadline');
-const scanResultSub = document.getElementById('scanResultSub');
-const bannerSpeakBtn = document.getElementById('bannerSpeakBtn');
-const bannerFixBtn = document.getElementById('bannerFixBtn');
-const bannerFixText = document.getElementById('bannerFixText');
-const bannerDismissBtn = document.getElementById('bannerDismissBtn');
 
 let scanHudInterval = null;
-let scanHudStepTimers = [];
 
-function showScanHud(title, sub) {
+function showScanHud(title) {
   if (!scanOverlay) return;
-  if (scanHudTitle) scanHudTitle.textContent = title || 'SCANNING CONTRACT...';
-  if (scanHudSub) scanHudSub.textContent = sub || 'Extracting clauses and checking hidden fee traps';
+  if (scanHudTitle) scanHudTitle.textContent = title || 'Running Contract X-Ray...';
   const started = performance.now();
   if (scanHudTimer) scanHudTimer.textContent = '0.0s';
 
   clearInterval(scanHudInterval);
-  scanHudStepTimers.forEach(clearTimeout);
-  scanHudStepTimers = [];
-
-  const steps = scanHudSteps ? Array.from(scanHudSteps.querySelectorAll('.scan-step')) : [];
-  steps.forEach((s, i) => {
-    s.classList.remove('active', 'done');
-    if (i === 0) s.classList.add('active');
-  });
-
-  scanHudStepTimers.push(
-    setTimeout(() => {
-      if (steps[0]) { steps[0].classList.remove('active'); steps[0].classList.add('done'); }
-      if (steps[1]) steps[1].classList.add('active');
-    }, 450),
-    setTimeout(() => {
-      if (steps[1]) { steps[1].classList.remove('active'); steps[1].classList.add('done'); }
-      if (steps[2]) steps[2].classList.add('active');
-    }, 1150)
-  );
-
   scanHudInterval = setInterval(() => {
     if (scanHudTimer) scanHudTimer.textContent = `${((performance.now() - started) / 1000).toFixed(1)}s`;
   }, 100);
@@ -121,16 +89,9 @@ function showScanHud(title, sub) {
 function hideScanHud() {
   clearInterval(scanHudInterval);
   scanHudInterval = null;
-  scanHudStepTimers.forEach(clearTimeout);
-  scanHudStepTimers = [];
   if (!scanOverlay) return;
   scanOverlay.classList.remove('open');
   scanOverlay.setAttribute('aria-hidden', 'true');
-}
-
-function showScanResultBanner() {
-  // Scorecard strip displays live score, exposure, and savings cleanly without a redundant banner.
-  if (scanResultBanner) scanResultBanner.hidden = true;
 }
 
 function syncAutoMoveUi() {
@@ -262,6 +223,7 @@ function renderScorecard() {
     kModeSub.textContent = 'click Run X-Ray';
     if (trapTabBadge) trapTabBadge.hidden = true;
     acceptAllBtn.disabled = true;
+    if (speakBtn) speakBtn.disabled = true;
     return;
   }
 
@@ -297,6 +259,7 @@ function renderScorecard() {
   }
 
   acceptAllBtn.disabled = exp.totalFindings === 0;
+  if (speakBtn) speakBtn.disabled = false;
   const acceptAllText = document.getElementById('acceptAllText');
   if (acceptAllText) {
     acceptAllText.textContent =
@@ -903,6 +866,7 @@ async function sendSparringMove(userMessage) {
 // --- API Audit Call ---
 async function runAudit(extraPayload = null, options = {}) {
   if (state.loading) return;
+  stopSpeaking();
   state.loading = true;
   auditBtn.disabled = true;
   auditBtnText.textContent = 'Auditing...';
@@ -977,9 +941,6 @@ async function runAudit(extraPayload = null, options = {}) {
     renderScorecard();
     renderDocumentPane();
     renderRightPane();
-    if (!silent) {
-      showScanResultBanner(true);
-    }
     showToast(`Detected ${data.findings.length} contract trap(s) in ${(data.metrics.totalMs / 1000).toFixed(2)}s`);
   } catch (err) {
     showToast(`Error: ${err.message}`);
@@ -1168,11 +1129,11 @@ presetStrip.addEventListener('click', (e) => {
   const btn = e.target.closest('.preset-chip');
   if (!btn || state.loading) return;
   stopTour(true);
+  stopSpeaking();
   state.selectedId = btn.dataset.id;
   state.audit = null;
   state.acceptedIds.clear();
   state.selectedClauseId = null;
-  if (scanResultBanner) scanResultBanner.hidden = true;
   renderPresetStrip();
   renderScorecard();
   renderDocumentPane();
@@ -1231,7 +1192,6 @@ acceptAllBtn.addEventListener('click', () => {
   renderScorecard();
   renderDocumentPane();
   renderRightPane();
-  showScanResultBanner(true);
 });
 
 autopilotBtn.addEventListener('click', runAutopilotTour);
