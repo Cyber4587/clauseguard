@@ -67,6 +67,12 @@ function isTriggerNegated(text, triggerRegex) {
   return foundAny;
 }
 
+function preserveClausePrefix(clauseText, fallbackHeading, rewrittenBody) {
+  const m = String(clauseText || '').match(/^((?:\d+\.\s*)?[A-Z][A-Z0-9\s&/-]{2,48}\.)\s*/);
+  const prefix = m ? m[1] : fallbackHeading;
+  return `${prefix} ${rewrittenBody}`;
+}
+
 const RULE_CATALOG = [
   {
     id: 'AUTO_RENEWAL_LOCKIN',
@@ -87,10 +93,12 @@ const RULE_CATALOG = [
     }),
     fairRewrite: (clauseText) =>
       clauseText
-        .replace(/automatically\s+renew\s+for\s+an?\s+additional\s+full\s+(?:twelve\s*\(12\)|12)\s*month\s+term/i, 'convert to a flexible month-to-month term')
+        .replace(/automatically\s+renew\s+for\s+an?\s+additional\s+full\s+(?:twelve\s*\(12\)|12)\s*-?\s*month\s+term/i, 'convert to a flexible month-to-month term')
         .replace(/automatically\s+renews\s+every\s+12\s+months\s+at\s+the\s+full\s+annual\s+rate/i, 'converts to a cancel-anytime monthly plan with 30-day advance email reminder')
-        .replace(/via\s+certified\s+physical\s+mail\s+at\s+least\s+(?:ninety\s*\(90\)|45)\s+days\s+prior\s+to\s+(?:expiration|renewal)/i, 'by email or online account portal at least 14 days prior to renewal')
+        .replace(/via\s+certified\s+physical\s+mail\s+at\s+least\s+(?:ninety\s*\(90\)|90|60|45)\s+days\s+prior\s+to\s+(?:expiration|renewal)/i, 'by email or online account portal at least 14 days prior to renewal')
+        .replace(/notarized\s+cancellation\s+letter\s+via\s+certified\s+physical\s+mail\s+at\s+least\s+\d+\s+days\s+before\s+renewal/i, 'an email or online cancellation request at least 14 days before renewal')
         .replace(/online\s+or\s+email\s+cancellations\s+are\s+not\s+accepted/i, 'online one-click and email cancellations are accepted immediately')
+        .replace(/\s*Failure\s+to\s+notify\s+binds\s+\w+\s+to\s+the\s+full\s+renewal\s+term\.?/i, ' Either party may end the month-to-month term with 30 days written or email notice.'),
   },
   {
     id: 'NON_REFUNDABLE_DEPOSIT_FEE',
@@ -158,8 +166,12 @@ const RULE_CATALOG = [
       const perDay = extractPerDayDollar(clauseText, 75);
       return { baseUsd: flat + perDay * 4, simType: 'lateDays', unitUsd: perDay };
     },
-    fairRewrite: () =>
-      '4. LATE PAYMENT PENALTIES. Payments include a five (5) business day grace period. After the grace period, a one-time flat late fee capped at the lesser of 5% of the overdue balance or $50 may apply, with no daily compounding.'
+    fairRewrite: (clauseText) =>
+      preserveClausePrefix(
+        clauseText,
+        'LATE PAYMENT PENALTIES.',
+        'Payments include a five (5) business day grace period. After the grace period, a one-time flat late fee capped at the lesser of 5% of the overdue balance or $50 may apply, with no daily compounding.'
+      )
   },
   {
     id: 'NO_NOTICE_ENTRY',
@@ -172,8 +184,12 @@ const RULE_CATALOG = [
     whyRisky:
       'Strips your privacy by letting staff or strangers walk into your home at any hour without warning or consent.',
     estimate: () => ({ baseUsd: 300, simType: 'fixed', unitUsd: 0 }),
-    fairRewrite: () =>
-      '5. LANDLORD ENTRY AND ACCESS. Except in genuine life-safety emergencies, Landlord shall provide at least twenty-four (24) hours advance written notice and schedule entry during normal business hours (9 AM – 6 PM) with Tenant consent.'
+    fairRewrite: (clauseText) =>
+      preserveClausePrefix(
+        clauseText,
+        'LANDLORD ENTRY AND ACCESS.',
+        'Except in genuine life-safety emergencies, Landlord shall provide at least twenty-four (24) hours advance written notice and schedule entry during normal business hours (9 AM – 6 PM) with Tenant consent.'
+      )
   },
   {
     id: 'HABITABILITY_WAIVER',
@@ -190,8 +206,12 @@ const RULE_CATALOG = [
       simType: 'earlyExit',
       unitUsd: Math.round(Math.max(500, baseVal))
     }),
-    fairRewrite: () =>
-      '6. HABITABILITY AND REPAIRS. Landlord warrants that the premises meet all local housing, heating, plumbing, and safety codes and shall repair essential habitability defects within 72 hours of written notice.'
+    fairRewrite: (clauseText) =>
+      preserveClausePrefix(
+        clauseText,
+        'HABITABILITY AND REPAIRS.',
+        'Landlord warrants that the premises meet all local housing, heating, plumbing, and safety codes and shall repair essential habitability defects within 72 hours of written notice.'
+      )
   },
   {
     id: 'OVERBROAD_IP_ASSIGNMENT',
@@ -210,8 +230,12 @@ const RULE_CATALOG = [
       simType: 'fixed',
       unitUsd: 0
     }),
-    fairRewrite: () =>
-      '2. INTELLECTUAL PROPERTY ASSIGNMENT. Upon full payment, Client owns custom deliverables created specifically under this SOW. Contractor retains 100% ownership of all pre-existing tools, open-source libraries, and personal side projects developed outside Client time.'
+    fairRewrite: (clauseText) =>
+      preserveClausePrefix(
+        clauseText,
+        'INTELLECTUAL PROPERTY ASSIGNMENT.',
+        'Upon full payment, Client owns custom deliverables created specifically under this Agreement. Contractor retains 100% ownership of all pre-existing tools, open-source libraries, and personal side projects developed outside Client time.'
+      )
   },
   {
     id: 'DELAYED_PAYMENT_NO_KILLFEE',
@@ -228,8 +252,12 @@ const RULE_CATALOG = [
       simType: 'earlyExit',
       unitUsd: Math.round(Math.max(400, baseVal * 0.15))
     }),
-    fairRewrite: () =>
-      '3. PAYMENT TERMS AND CANCELLATION. Invoices are payable on Net-15 terms (50% deposit upfront, 50% on delivery). If Client cancels for convenience, Client pays for all work completed to date plus a 25% kill fee on remaining milestones.'
+    fairRewrite: (clauseText) =>
+      preserveClausePrefix(
+        clauseText,
+        'PAYMENT TERMS AND CANCELLATION.',
+        'Invoices are payable on Net-15 terms (50% deposit upfront, 50% on delivery). If Client cancels for convenience, Client pays for all work completed to date plus a 25% kill fee on remaining milestones.'
+      )
   },
   {
     id: 'UNLIMITED_LIABILITY',
@@ -246,8 +274,12 @@ const RULE_CATALOG = [
       simType: 'fixed',
       unitUsd: 0
     }),
-    fairRewrite: () =>
-      '4. LIMITATION OF LIABILITY. Neither party is liable for indirect, incidental, or consequential lost-profit damages. Total aggregate liability under this Agreement is strictly capped at the total fees actually paid in the preceding 12 months.'
+    fairRewrite: (clauseText) =>
+      preserveClausePrefix(
+        clauseText,
+        'LIMITATION OF LIABILITY.',
+        'Neither party is liable for indirect, incidental, or consequential lost-profit damages. Total aggregate liability under this Agreement is strictly capped at the total fees actually paid in the preceding 12 months.'
+      )
   },
   {
     id: 'BROAD_NON_COMPETE',
@@ -264,8 +296,12 @@ const RULE_CATALOG = [
       simType: 'earlyExit',
       unitUsd: 800
     }),
-    fairRewrite: () =>
-      '5. CONFIDENTIALITY (NO NON-COMPETE). Standard NDA confidentiality protects Company trade secrets without restricting Contractor or Intern from accepting future employment, internships, or projects anywhere in the industry.'
+    fairRewrite: (clauseText) =>
+      preserveClausePrefix(
+        clauseText,
+        'CONFIDENTIALITY (NO NON-COMPETE).',
+        'Standard NDA confidentiality protects Company trade secrets without restricting future employment, internships, or projects in the industry.'
+      )
   },
   {
     id: 'UNILATERAL_PRICE_HIKE',
@@ -287,8 +323,12 @@ const RULE_CATALOG = [
         unitUsd: 0
       };
     },
-    fairRewrite: () =>
-      '3. PRICE STABILITY. Pricing is locked for the full active term. Any renewal price adjustment requires at least 30 days advance email notice and grants an immediate penalty-free right to cancel.'
+    fairRewrite: (clauseText) =>
+      preserveClausePrefix(
+        clauseText,
+        'PRICE STABILITY.',
+        'Pricing is locked for the full active term. Any renewal price adjustment requires at least 30 days advance email notice and grants an immediate penalty-free right to cancel.'
+      )
   },
   {
     id: 'FORCED_ARBITRATION_CLASS_WAIVER',
@@ -301,8 +341,12 @@ const RULE_CATALOG = [
     whyRisky:
       'Forces you into expensive private arbitration out-of-state and prevents joining other wronged customers in a class action.',
     estimate: () => ({ baseUsd: 450, simType: 'fixed', unitUsd: 0 }),
-    fairRewrite: () =>
-      '4. DISPUTE RESOLUTION. Either party may bring claims in local small-claims court or a court of competent jurisdiction in the Member’s home state, and Member retains full statutory rights without mandatory out-of-state arbitration.'
+    fairRewrite: (clauseText) =>
+      preserveClausePrefix(
+        clauseText,
+        'DISPUTE RESOLUTION.',
+        'Either party may bring claims in local small-claims court or a court of competent jurisdiction in the signer’s home jurisdiction, retaining full statutory rights without mandatory out-of-state arbitration.'
+      )
   },
   {
     id: 'PERPETUAL_DATA_RESALE',
@@ -321,8 +365,12 @@ const RULE_CATALOG = [
       simType: 'fixed',
       unitUsd: 0
     }),
-    fairRewrite: () =>
-      '5. LIMITED DATA & USAGE LICENSE. Company may use data or content strictly to deliver the contracted service (or for a 90-day organic campaign window). Company shall not sell personal data or run paid likeness ads without separate written consent and compensation.'
+    fairRewrite: (clauseText) =>
+      preserveClausePrefix(
+        clauseText,
+        'LIMITED DATA & USAGE LICENSE.',
+        'Company may use data or content strictly to deliver the contracted service. Company shall not sell personal data or run paid likeness ads without separate written consent and compensation.'
+      )
   }
 ];
 

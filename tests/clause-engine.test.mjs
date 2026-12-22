@@ -178,3 +178,19 @@ test('4. California deposit limit (AB 12 / CA Civil Code §1950.5(c)) flags >1 m
   const ukRes = await auditContract({ contractId: 'student-lease', jurisdiction: 'uk', demoMode: true });
   assert.equal(ukRes.findings.some((f) => f.ruleId === 'CA_EXCESSIVE_DEPOSIT'), false);
 });
+
+test('5. Redline rewrites preserve original clause numbering/heading and stay internally consistent', () => {
+  const custom = [
+    '1. RENEWAL. This Lease shall automatically renew for an additional full 12 month term unless Tenant delivers written cancellation notice via certified physical mail at least 90 days prior to expiration. Failure to notify binds Tenant to the full renewal term.',
+    '2. LATE FEES. Any invoice unpaid after 2 days incurs a $120 penalty plus $75 per day compounding late fee with no grace period.',
+    '3. LIABILITY. Customer accepts unlimited personal liability for all consequential damages.'
+  ].join('\n\n');
+  const res = detectDeterministicTraps(custom, 1500);
+  const renewal = res.findings.find((f) => f.ruleId === 'AUTO_RENEWAL_LOCKIN');
+  const late = res.findings.find((f) => f.ruleId === 'EXCESSIVE_LATE_FEE');
+  const liab = res.findings.find((f) => f.ruleId === 'UNLIMITED_LIABILITY');
+
+  assert.doesNotMatch(renewal.fairRewrite, /binds\s+Tenant\s+to\s+the\s+full\s+renewal\s+term/i, 'Must not leave contradictory lock-in sentence');
+  assert.match(late.fairRewrite, /^2\.\s+LATE FEES\./, 'Must preserve original clause number & heading (2. LATE FEES.)');
+  assert.match(liab.fairRewrite, /^3\.\s+LIABILITY\./, 'Must preserve original clause number & heading (3. LIABILITY.)');
+});
