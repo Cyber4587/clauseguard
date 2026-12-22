@@ -2352,6 +2352,9 @@ html, body {
 }
 
 @media (max-width: 960px) {
+  .split-deck {
+    grid-template-columns: 1fr;
+  }
   .score-strip {
     grid-template-columns: repeat(2, 1fr);
   }
