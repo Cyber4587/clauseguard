@@ -120,3 +120,17 @@ test('Geo auto-detector maps country & US state headers to applicable legal poli
   assert.equal(resolveJurisdictionFromGeo('JP').jurisdiction, 'custom');
   assert.equal(resolveJurisdictionFromGeo('').detected, false);
 });
+
+test('1. Negated sentences are not flagged as traps', () => {
+  const negatedContract = [
+    '1. RENEWAL. This Lease shall not automatically renew for an additional full 12 month term and does not require certified physical mail.',
+    '2. DEPOSIT. There is no non-refundable cleaning fee or deposit fee.',
+    '3. ENTRY. Landlord shall not enter the apartment without prior notice.',
+    '4. HABITABILITY. Tenant does not waive all implied warranties of habitability.',
+    '5. LIABILITY. Contractor shall not have unlimited personal liability.',
+    '6. NON-COMPETE. There is no 24-month worldwide non-compete restriction.',
+    '7. DISPUTES. Neither party agrees to binding individual arbitration or a class action waiver.'
+  ].join('\n\n');
+  const res = detectDeterministicTraps(negatedContract, 1500);
+  assert.equal(res.findings.length, 0, `Expected 0 findings on negated clauses, got: ${res.findings.map((f) => f.ruleId).join(', ')}`);
+});

@@ -46,12 +46,34 @@ function extractPercent(text, fallback) {
   return Number.isFinite(num) && num > 0 ? num : fallback;
 }
 
+const NEGATION_BEFORE_TRIGGER =
+  /(?:\b(?:shall|will|does|do|may|must|can|is|are)\s+not\b|\b(?:cannot|can't|won't|doesn't|don't|isn't|aren't|never|neither)\b|\b(?:there\s+(?:is|are|shall\s+be)\s+no|no\s+(?:such|mandatory|forced|binding|worldwide|\d+-?month)?)\b|\bnot\s+(?:have|accept|waive|require|allow|permit|impose|charge|apply|include)\b)/i;
+
+function isTriggerNegated(text, triggerRegex) {
+  if (!triggerRegex) return false;
+  const body = String(text || '').replace(/^(?:\d+\.\s*)?[A-Z][A-Z0-9\s&/-]{2,48}\.\s*/, '');
+  const target = triggerRegex.test(body) ? body : String(text || '');
+  const sentences = target.split(/(?<=[.!?;])\s+|\n+/);
+  let foundAny = false;
+  for (const s of sentences) {
+    const m = s.match(triggerRegex);
+    if (!m) continue;
+    foundAny = true;
+    const prefix = s.slice(Math.max(0, m.index - 64), m.index);
+    if (!NEGATION_BEFORE_TRIGGER.test(prefix)) {
+      return false; // At least one affirmative, non-negated occurrence exists
+    }
+  }
+  return foundAny;
+}
+
 const RULE_CATALOG = [
   {
     id: 'AUTO_RENEWAL_LOCKIN',
     title: 'Silent Auto-Renewal & Physical-Mail Cancellation Trap',
     severity: 'CRITICAL',
     category: 'Auto-Renewal',
+    primaryTrigger: /auto(?:matically)?\s*renew/i,
     test: (t) =>
       /auto(?:matically)?\s*renew/i.test(t) &&
       /(?:certified|physical\s+mail|notarized|90\)|60\)|45\s+days|full\s+(?:annual|renewal)\s+(?:term|rate))/i.test(t),
@@ -75,6 +97,7 @@ const RULE_CATALOG = [
     title: 'Non-Refundable Fee Disguised Inside Security Deposit',
     severity: 'HIGH',
     category: 'Financial Trap',
+    primaryTrigger: /non-?refundable/i,
     test: (t) => /non-?refundable/i.test(t) && /(?:deposit|cleaning|admin|processing)\s*fee/i.test(t),
     statuteRef: 'State Security Deposit Statutes (Normal Wear & Tear Protection)',
     whyRisky:
@@ -95,6 +118,7 @@ const RULE_CATALOG = [
     title: 'Compounding Daily Late-Fee Penalty Without Grace Period',
     severity: 'CRITICAL',
     category: 'Financial Trap',
+    primaryTrigger: /(?:late\s+(?:fee|penalty|payment)|compounding\s+late)/i,
     test: (t) =>
       /(?:late\s+(?:fee|penalty|payment)|compounding\s+late)/i.test(t) &&
       /(?:per\s+day|daily|no\s+grace\s+period|\$\s*(?:5\d|6\d|7\d|8\d|9\d|\d{3,}))/i.test(t),
@@ -114,6 +138,7 @@ const RULE_CATALOG = [
     title: 'Unilateral Entry Without 24-Hour Advance Notice',
     severity: 'HIGH',
     category: 'Privacy & Rights',
+    primaryTrigger: /enter\s+the\s+(?:apartment|premises|unit)/i,
     test: (t) => /enter\s+the\s+(?:apartment|premises|unit)/i.test(t) && /without\s+(?:prior\s+)?notice/i.test(t),
     statuteRef: 'Quiet Enjoyment & Statutory 24-Hour Entry Notice Laws',
     whyRisky:
@@ -127,6 +152,7 @@ const RULE_CATALOG = [
     title: 'Illegal Waiver of Implied Warranty of Habitability',
     severity: 'CRITICAL',
     category: 'Privacy & Rights',
+    primaryTrigger: /waives?\s+(?:all\s+|any\s+)?implied\s+warranties\s+of\s+habitability|accepts?\s+the\s+unit\s+strictly\s+"?as-is"?/i,
     test: (t) => /waives?\s+all\s+implied\s+warranties\s+of\s+habitability|accepts?\s+the\s+unit\s+strictly\s+"?as-is"?/i.test(t),
     statuteRef: 'Implied Warranty of Habitability (Non-Waivable Public Policy)',
     whyRisky:
@@ -144,6 +170,7 @@ const RULE_CATALOG = [
     title: 'Overbroad IP Grab (Claims Personal Side Projects & Pre-Existing Tools)',
     severity: 'CRITICAL',
     category: 'IP & Ownership',
+    primaryTrigger: /assigns?/i,
     test: (t) =>
       /(?:assigns?|intellectual\s+property)/i.test(t) &&
       /(?:side\s+projects|personal\s+(?:time|projects)|pre-?existing|hackathon|open-?source)/i.test(t),
@@ -181,6 +208,7 @@ const RULE_CATALOG = [
     title: 'Uncapped Personal & Consequential Damages Liability',
     severity: 'CRITICAL',
     category: 'Liability',
+    primaryTrigger: /unlimited\s+(?:personal\s+)?liability/i,
     test: (t) => /unlimited\s+(?:personal\s+)?liability/i.test(t),
     statuteRef: 'Commercial Standard Liability Cap (1x Total Fees Paid)',
     whyRisky:
@@ -198,6 +226,7 @@ const RULE_CATALOG = [
     title: 'Worldwide Multi-Year Industry Non-Compete Restriction',
     severity: 'CRITICAL',
     category: 'Career & Mobility',
+    primaryTrigger: /non-?compete/i,
     test: (t) => /non-?compete/i.test(t) && /(?:18\s+months|24\)|twenty-?four|anywhere\s+in\s+the\s+world|worldwide)/i.test(t),
     statuteRef: 'Restraint of Trade Doctrine / State Non-Compete Bans',
     whyRisky:
@@ -215,6 +244,7 @@ const RULE_CATALOG = [
     title: 'Unilateral Price / Payout Change Without Notice or Opt-Out',
     severity: 'HIGH',
     category: 'Financial Trap',
+    primaryTrigger: /(?:sole\s+right\s+to\s+(?:increase|reduce)|unilateral\s+price)/i,
     test: (t) =>
       /(?:sole\s+right\s+to\s+(?:increase|reduce)|unilateral\s+price)/i.test(t) &&
       /without\s+(?:prior\s+)?notice/i.test(t),
@@ -237,6 +267,7 @@ const RULE_CATALOG = [
     title: 'Forced Binding Arbitration & Class-Action Waiver',
     severity: 'MEDIUM',
     category: 'Privacy & Rights',
+    primaryTrigger: /binding\s+(?:individual\s+)?arbitration/i,
     test: (t) => /binding\s+(?:individual\s+)?arbitration/i.test(t) && /class\s+action/i.test(t),
     statuteRef: 'Consumer Dispute Access & Small-Claims Carve-Out Standard',
     whyRisky:
@@ -250,6 +281,7 @@ const RULE_CATALOG = [
     title: 'Perpetual, Royalty-Free License to Sell Personal Data / Likeness',
     severity: 'HIGH',
     category: 'Privacy & Rights',
+    primaryTrigger: /perpetual,\s+irrevocable,\s+royalty-?free/i,
     test: (t) =>
       /perpetual,\s+irrevocable,\s+royalty-?free/i.test(t) &&
       /(?:sell|sublicense|monetize|advertisers|paid\s+ads|voice,\s+face)/i.test(t),
@@ -276,7 +308,7 @@ export function detectDeterministicTraps(contractText = '', baseValueUsd = 1000)
 
   for (const clause of clauses) {
     for (const rule of RULE_CATALOG) {
-      if (rule.test(clause.text)) {
+      if (rule.test(clause.text) && !isTriggerNegated(clause.text, rule.primaryTrigger)) {
         const est = rule.estimate(clause.text, baseValueUsd);
         findings.push({
           id: `${clause.id}_${rule.id}`,
