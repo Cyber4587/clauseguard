@@ -3,7 +3,7 @@
  */
 
 import { getFeaturedContracts, getContractById } from '../engine/contracts.js';
-import { computeFinancialExposure, computeWordDiff } from '../engine/clause-rules.js';
+import { computeFinancialExposure, computeWordDiff, resolveCurrency, formatMoney } from '../engine/clause-rules.js';
 
 const state = {
   contracts: getFeaturedContracts(),
@@ -167,8 +167,16 @@ function escapeHtml(s) {
     .replace(/"/g, '&quot;');
 }
 
+function getActiveCurrency() {
+  const activeText =
+    state.selectedId === 'custom'
+      ? state.custom.text
+      : getContractById(state.selectedId)?.text || '';
+  return resolveCurrency(state.jurisdiction, state.customJurisdiction, activeText);
+}
+
 function fmtUsd(n) {
-  return '$' + Math.round(Number(n || 0)).toLocaleString();
+  return formatMoney(n, getActiveCurrency());
 }
 
 // --- Preset Strip ---
@@ -194,7 +202,7 @@ function renderPresetStrip() {
 // --- Live 60fps Scorecard Update ---
 function getLiveExposure() {
   if (!state.audit) return null;
-  return computeFinancialExposure(state.audit.findings, state.simParams, state.acceptedIds);
+  return computeFinancialExposure(state.audit.findings, state.simParams, state.acceptedIds, getActiveCurrency());
 }
 
 function renderScorecard() {
@@ -304,7 +312,7 @@ function renderDocumentPane() {
           <label class="field-label">Contract Title
             <input class="field-input" id="cTitle" value="${escapeHtml(state.custom.title)}" />
           </label>
-          <label class="field-label">Base Contract Value ($ USD)
+          <label class="field-label">Base Contract Value (${escapeHtml(getActiveCurrency().code)})
             <input class="field-input" id="cBase" type="number" min="100" value="${escapeHtml(state.custom.baseValueUsd)}" />
           </label>
         </div>
@@ -1562,6 +1570,8 @@ jurisdictionSelect?.addEventListener('change', () => {
 customLawInput?.addEventListener('input', () => {
   state.customJurisdiction = customLawInput.value.trim();
   renderPolicyStrip('CUSTOM POLICY');
+  renderScorecard();
+  if (state.audit) renderRightPane();
 });
 customLawInput?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && customLawInput.value.trim()) {

@@ -25,15 +25,90 @@ export function splitIntoClauses(rawText = '') {
   });
 }
 
+const JURISDICTION_CURRENCY = {
+  global: { symbol: '$', code: 'USD' },
+  'us-ca': { symbol: '$', code: 'USD' },
+  'us-ny': { symbol: '$', code: 'USD' },
+  'us-tx': { symbol: '$', code: 'USD' },
+  uk: { symbol: '£', code: 'GBP' },
+  eu: { symbol: '€', code: 'EUR' },
+  'ng-lagos': { symbol: '₦', code: 'NGN' },
+  ca: { symbol: 'CA$', code: 'CAD' },
+  in: { symbol: '₹', code: 'INR' },
+  au: { symbol: 'A$', code: 'AUD' },
+  za: { symbol: 'R', code: 'ZAR' },
+  ke: { symbol: 'KSh ', code: 'KES' },
+  gh: { symbol: '₵', code: 'GHS' },
+  ae: { symbol: 'AED ', code: 'AED' },
+  sg: { symbol: 'S$', code: 'SGD' }
+};
+
+const CUSTOM_COUNTRY_CURRENCY_PATTERNS = [
+  [/\b(nigeria|lagos|abuja|ngn|naira)\b|₦/i, { symbol: '₦', code: 'NGN' }],
+  [/\b(united kingdom|uk|britain|england|scotland|wales|london|gbp|pound)\b|£/i, { symbol: '£', code: 'GBP' }],
+  [/\b(germany|france|spain|italy|netherlands|belgium|austria|ireland|portugal|finland|greece|euro|european union|bgb|eur)\b|€/i, { symbol: '€', code: 'EUR' }],
+  [/\b(india|inr|rupee)\b|₹/i, { symbol: '₹', code: 'INR' }],
+  [/\b(japan|jpy|yen)\b|¥/i, { symbol: '¥', code: 'JPY' }],
+  [/\b(china|cny|rmb|yuan)\b/i, { symbol: '¥', code: 'CNY' }],
+  [/\b(korea|krw|won)\b|₩/i, { symbol: '₩', code: 'KRW' }],
+  [/\b(brazil|brl|real)\b|R\$/i, { symbol: 'R$', code: 'BRL' }],
+  [/\b(mexico|mxn)\b|MX\$/i, { symbol: 'MX$', code: 'MXN' }],
+  [/\b(philippines|php|peso)\b|₱/i, { symbol: '₱', code: 'PHP' }],
+  [/\b(south africa|zar|rand)\b/i, { symbol: 'R', code: 'ZAR' }],
+  [/\b(kenya|kes|shilling)\b|\bKSh\b/i, { symbol: 'KSh ', code: 'KES' }],
+  [/\b(ghana|ghs|cedi)\b|₵/i, { symbol: '₵', code: 'GHS' }],
+  [/\b(uae|united arab emirates|dubai|abu dhabi|aed|dirham)\b/i, { symbol: 'AED ', code: 'AED' }],
+  [/\b(saudi|sar|riyal)\b/i, { symbol: 'SAR ', code: 'SAR' }],
+  [/\b(singapore|sgd)\b|S\$/i, { symbol: 'S$', code: 'SGD' }],
+  [/\b(canada|cad)\b|CA\$/i, { symbol: 'CA$', code: 'CAD' }],
+  [/\b(australia|aud)\b|A\$/i, { symbol: 'A$', code: 'AUD' }],
+  [/\b(new zealand|nzd)\b|NZ\$/i, { symbol: 'NZ$', code: 'NZD' }],
+  [/\b(switzerland|swiss|chf)\b/i, { symbol: 'CHF ', code: 'CHF' }],
+  [/\b(sweden|sek)\b/i, { symbol: 'kr ', code: 'SEK' }],
+  [/\b(poland|pln|zloty)\b|zł/i, { symbol: 'zł ', code: 'PLN' }],
+  [/\b(turkey|turkiye|try|lira)\b|₺/i, { symbol: '₺', code: 'TRY' }],
+  [/\b(egypt|egp)\b|E£/i, { symbol: 'E£', code: 'EGP' }],
+  [/\b(pakistan|pkr)\b/i, { symbol: 'Rs ', code: 'PKR' }],
+  [/\b(bangladesh|bdt|taka)\b|৳/i, { symbol: '৳', code: 'BDT' }],
+  [/\b(indonesia|idr|rupiah)\b/i, { symbol: 'Rp ', code: 'IDR' }],
+  [/\b(malaysia|myr|ringgit)\b/i, { symbol: 'RM ', code: 'MYR' }],
+  [/\b(thailand|thb|baht)\b|฿/i, { symbol: '฿', code: 'THB' }],
+  [/\b(vietnam|vnd|dong)\b|₫/i, { symbol: '₫', code: 'VND' }],
+  [/\b(israel|ils|shekel)\b|₪/i, { symbol: '₪', code: 'ILS' }]
+];
+
+export function resolveCurrency(jurisdiction = '', customJurisdiction = '', contractText = '') {
+  if (jurisdiction === 'custom' && customJurisdiction) {
+    for (const [rx, cur] of CUSTOM_COUNTRY_CURRENCY_PATTERNS) {
+      if (rx.test(customJurisdiction)) return cur;
+    }
+  }
+  if (jurisdiction && jurisdiction !== 'custom' && JURISDICTION_CURRENCY[jurisdiction]) {
+    return JURISDICTION_CURRENCY[jurisdiction];
+  }
+  if (contractText) {
+    for (const [rx, cur] of CUSTOM_COUNTRY_CURRENCY_PATTERNS) {
+      if (rx.test(contractText)) return cur;
+    }
+  }
+  return { symbol: '$', code: 'USD' };
+}
+
+export function formatMoney(amount, currency = { symbol: '$', code: 'USD' }) {
+  const sym = currency?.symbol ?? '$';
+  const rounded = Math.round(Number(amount || 0)).toLocaleString('en-US');
+  return `${sym}${rounded}`;
+}
+
 function extractFirstDollar(text, fallback) {
-  const m = String(text || '').match(/\$\s*([0-9][0-9,]*(?:\.\d{1,2})?)/);
+  const m = String(text || '').match(/(?:[$₦£€₹¥₩₱₵₺₪]|CA\$|A\$|S\$|R\$|KSh|AED|CHF|SAR|RM|Rp)\s*([0-9][0-9,]*(?:\.\d{1,2})?)/i);
   if (!m) return fallback;
   const num = Number(m[1].replace(/,/g, ''));
   return Number.isFinite(num) && num > 0 ? num : fallback;
 }
 
 function extractPerDayDollar(text, fallback) {
-  const m = String(text || '').match(/\$\s*([0-9][0-9,]*)\s*(?:per\s*day|\/\s*day|daily)/i);
+  const m = String(text || '').match(/(?:[$₦£€₹¥₩₱₵₺₪]|CA\$|A\$|S\$|R\$|KSh|AED|CHF|SAR|RM|Rp)\s*([0-9][0-9,]*)\s*(?:per\s*day|\/\s*day|daily)/i);
   if (!m) return fallback;
   const num = Number(m[1].replace(/,/g, ''));
   return Number.isFinite(num) && num > 0 ? num : fallback;
@@ -424,34 +499,36 @@ export function detectDeterministicTraps(contractText = '', baseValueUsd = 1000,
 export function computeFinancialExposure(
   findings = [],
   simParams = { missedCancelWindow: true, lateDays: 5, earlyExitMonths: 1 },
-  acceptedIds = []
+  acceptedIds = [],
+  currency = { symbol: '$', code: 'USD' }
 ) {
   const acceptedSet = new Set(Array.isArray(acceptedIds) ? acceptedIds : Array.from(acceptedIds || []));
   let rawExposureUsd = 0;
   let currentExposureUsd = 0;
   let penaltyPoints = 0;
+  const fmt = (n) => formatMoney(n, currency);
 
   const itemized = findings.map((f) => {
     const base = Number(f.baseExposureUsd || 0);
     const unit = Number(f.unitUsd || 0);
     let clauseUsd = base;
-    let formula = `Est. fixed cost: $${base.toLocaleString('en-US')}`;
+    let formula = `Est. fixed cost: ${fmt(base)}`;
     if (f.simType === 'renewal') {
       if (simParams.missedCancelWindow) {
         clauseUsd += unit;
-        formula = `Est. $${base.toLocaleString('en-US')} base + $${unit.toLocaleString('en-US')} missed renewal = $${clauseUsd.toLocaleString('en-US')}`;
+        formula = `Est. ${fmt(base)} base + ${fmt(unit)} missed renewal = ${fmt(clauseUsd)}`;
       } else {
-        formula = `Est. $${base.toLocaleString('en-US')} base (renewal window met = +$0)`;
+        formula = `Est. ${fmt(base)} base (renewal window met = +${fmt(0)})`;
       }
     } else if (f.simType === 'lateDays') {
       const days = Math.max(0, Number(simParams.lateDays || 0));
       const rate = unit || 75;
       clauseUsd = Math.round(base + rate * days);
-      formula = `Est. $${base.toLocaleString('en-US')} base + ($${rate}/day × ${days} late days) = $${clauseUsd.toLocaleString('en-US')}`;
+      formula = `Est. ${fmt(base)} base + (${fmt(rate)}/day × ${days} late days) = ${fmt(clauseUsd)}`;
     } else if (f.simType === 'earlyExit') {
       const months = Math.max(0, Number(simParams.earlyExitMonths || 0));
       clauseUsd = Math.round(base + unit * months);
-      formula = `Est. $${base.toLocaleString('en-US')} base + ($${unit.toLocaleString('en-US')}/mo × ${months} mo) = $${clauseUsd.toLocaleString('en-US')}`;
+      formula = `Est. ${fmt(base)} base + (${fmt(unit)}/mo × ${months} mo) = ${fmt(clauseUsd)}`;
     }
 
     const accepted = acceptedSet.has(f.id);

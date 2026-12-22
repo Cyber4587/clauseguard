@@ -6,7 +6,9 @@ import {
   splitIntoClauses,
   detectDeterministicTraps,
   computeFinancialExposure,
-  computeWordDiff
+  computeWordDiff,
+  resolveCurrency,
+  formatMoney
 } from '../engine/clause-rules.js';
 import { auditContract } from '../engine/analyzer.js';
 import { validatePublicTermsUrl, fetchWithRedirectValidation } from '../api/fetch-terms.js';
@@ -276,4 +278,19 @@ test('11. README and SUBMISSION_KIT match real eval results and honest safety cl
   assert.match(kit, /21 \/ 21 PASS/);
   assert.match(kit, /Proposed changes: not yet agreed/i);
   assert.doesNotMatch(kit, /Editorial Warm Paper/i);
+});
+
+test('12. Currency auto-detects from built-in countries, custom country text, and contract symbols', () => {
+  assert.deepEqual(resolveCurrency('ng-lagos'), { symbol: '₦', code: 'NGN' });
+  assert.deepEqual(resolveCurrency('uk'), { symbol: '£', code: 'GBP' });
+  assert.deepEqual(resolveCurrency('custom', 'Germany BGB §307'), { symbol: '€', code: 'EUR' });
+  assert.deepEqual(resolveCurrency('custom', 'Japan Civil Code'), { symbol: '¥', code: 'JPY' });
+  assert.deepEqual(resolveCurrency('custom', 'Brazil Consumer Law'), { symbol: 'R$', code: 'BRL' });
+  assert.deepEqual(resolveCurrency('custom', 'Philippines Rent Act'), { symbol: '₱', code: 'PHP' });
+  assert.equal(formatMoney(16050, { symbol: '₦', code: 'NGN' }), '₦16,050');
+
+  const lease = getContractById('student-lease');
+  const det = detectDeterministicTraps(lease.text, lease.baseValueUsd);
+  const ngExp = computeFinancialExposure(det.findings, { missedCancelWindow: true, lateDays: 5, earlyExitMonths: 1 }, [], { symbol: '₦', code: 'NGN' });
+  assert.match(ngExp.itemized[0].formula, /₦/);
 });
