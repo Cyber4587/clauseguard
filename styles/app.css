@@ -2220,38 +2220,66 @@ html, body {
   box-shadow: var(--shadow-sm);
 }
 
+.scan-overlay {
+  position: fixed;
+  inset: auto 0 24px 0;
+  top: 68px;
+  bottom: auto;
+  z-index: 65;
+  display: flex;
+  justify-content: center;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+.scan-overlay.open {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: none;
+}
 .scan-hud-card {
-  background: rgba(15, 23, 42, 0.96);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  width: auto;
+  max-width: min(520px, 92vw);
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: rgba(17, 24, 39, 0.94);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
-.scan-radar-box {
-  border-color: var(--accent-border);
-  background: var(--bg);
-  color: #60a5fa;
-}
-.scan-laser-line {
-  background: linear-gradient(90deg, transparent, #34d399, #60a5fa, transparent);
-  box-shadow: 0 0 12px #34d399;
+.scan-radar-box,
+.scan-hud-sub,
+.scan-steps {
+  display: none !important;
 }
 .scan-hud-badge {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: #93c5fd;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--ink-muted);
+  font-size: 11px;
+  gap: 7px;
+  flex-shrink: 0;
 }
-.scan-step {
-  background: var(--surface-subtle);
-  border-color: var(--border);
-}
-.scan-step.active {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  box-shadow: none;
-}
-.scan-step.active span {
-  background: var(--accent);
-  color: #ffffff;
+.scan-hud-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .drawer-panel {
