@@ -315,7 +315,11 @@ function renderDocumentPane() {
   const preset = getContractById(state.selectedId);
   const clauses = state.audit?.clauses || [];
 
-  docCategory.textContent = state.audit?.category || preset?.category || 'CONTRACT';
+  const activeCountry =
+    state.jurisdiction === 'custom' && state.customJurisdiction
+      ? state.customJurisdiction
+      : (POLICY_DETAILS[state.jurisdiction] || POLICY_DETAILS.global).country;
+  docCategory.textContent = `${state.audit?.category || preset?.category || 'CONTRACT'} · ${activeCountry.toUpperCase()}`;
   docTitle.textContent = state.audit?.title || preset?.title || 'Contract';
   docMeta.textContent = state.audit
     ? `${clauses.length} clauses · ${state.audit.counterparty}`
@@ -623,7 +627,7 @@ function renderRightPane() {
         </div>
       </div>
 
-      <div class="bar-list">
+      <div class="bar-list" id="simBarList">
         ${exp.itemized
           .map((item) => {
             const pct = Math.min(100, Math.round((item.exposureUsd / maxItem) * 100));
@@ -643,20 +647,47 @@ function renderRightPane() {
       </div>
     `;
 
+    const updateSimLive = () => {
+      const liveExp = getLiveExposure();
+      if (!liveExp) return;
+      renderScorecard();
+      const lateVal = document.getElementById('simLateVal');
+      const exitVal = document.getElementById('simExitVal');
+      if (lateVal) lateVal.textContent = `${state.simParams.lateDays} days`;
+      if (exitVal) exitVal.textContent = `${state.simParams.earlyExitMonths} mo`;
+      const barList = document.getElementById('simBarList');
+      if (barList) {
+        const liveMax = Math.max(1, ...liveExp.itemized.map((x) => x.exposureUsd));
+        barList.innerHTML = liveExp.itemized
+          .map((item) => {
+            const pct = Math.min(100, Math.round((item.exposureUsd / liveMax) * 100));
+            return `
+              <div class="bar-item">
+                <div class="bar-top">
+                  <span>[${item.clauseId}] ${escapeHtml(item.title)}</span>
+                  <span style="font-family:var(--font-mono);color:${item.accepted ? 'var(--success)' : 'var(--danger)'}">
+                    ${item.accepted ? 'SAVED ' : ''}${fmtUsd(item.exposureUsd)}
+                  </span>
+                </div>
+                <div class="bar-track"><div class="bar-fill ${item.accepted ? 'fixed' : ''}" style="width:${pct}%"></div></div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    };
+
     document.getElementById('simRenewal')?.addEventListener('change', (e) => {
       state.simParams.missedCancelWindow = e.target.checked;
-      renderScorecard();
-      renderRightPane();
+      updateSimLive();
     });
     document.getElementById('simLate')?.addEventListener('input', (e) => {
       state.simParams.lateDays = Number(e.target.value);
-      renderScorecard();
-      renderRightPane();
+      updateSimLive();
     });
     document.getElementById('simExit')?.addEventListener('input', (e) => {
       state.simParams.earlyExitMonths = Number(e.target.value);
-      renderScorecard();
-      renderRightPane();
+      updateSimLive();
     });
     return;
   }
@@ -1046,8 +1077,9 @@ async function runAutopilotTour() {
       setTab('sparring');
       narratorBadge.textContent = 'TOUR 4/5';
       narratorText.textContent = 'Live Negotiation Sparring: citing statutory law against the AI Landlord to force a real concession...';
+      const c2Law = state.audit.findings.find((f) => f.clauseId === 'C2')?.statuteRef || 'applicable consumer protection law';
       sendSparringMove(
-        'Under CA Bus. & Prof. Code 17602, Clause C2 90-day certified mail auto-renewal is non-standard. Attach a 1-page addendum for 14-day email notice and I will sign today.'
+        `Under ${c2Law}, Clause C2 90-day certified mail auto-renewal is non-standard. Attach a 1-page addendum for 14-day email notice and I will sign today.`
       );
     }, 8400)
   );
@@ -1404,6 +1436,7 @@ function applyDetectedJurisdiction(det, sourceLabel) {
     customLawInput.hidden = true;
   }
   renderPolicyStrip(sourceLabel);
+  renderDocumentPane();
 }
 
 async function autoDetectJurisdiction() {
@@ -1439,6 +1472,7 @@ jurisdictionSelect?.addEventListener('change', () => {
     }
   }
   renderPolicyStrip('ACTIVE POLICY');
+  renderDocumentPane();
   if (state.audit) {
     showToast(`Re-auditing under ${jurisdictionSelect.options[jurisdictionSelect.selectedIndex].text}...`);
     runAudit();

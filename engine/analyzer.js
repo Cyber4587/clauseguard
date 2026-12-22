@@ -244,11 +244,39 @@ ${numberedClauses}`,
     });
   }
 
-  // Tag jurisdiction context onto findings & sort by clause order
-  const shortLawTag = isCustomJurisdiction ? customLaw : jurisdictionLabel.split('(')[0].trim();
+  // Replace default US/CA statute citations with the active country's actual laid-down law
+  const COUNTRY_STATUTE_MAP = {
+    'ng-lagos': {
+      'Auto-Renewal': 'FCCPC Act 2018 §127 (Unfair Renewal Terms) · Lagos Tenancy Law 2011',
+      'Hidden Fees': 'Lagos Tenancy Law 2011 §10 · FCCPC Act 2018 (Prohibited Hidden Charges)',
+      'Late Penalties': 'Lagos Tenancy Law 2011 · Nigerian Contract Law (Unenforceable Penalty Clauses)',
+      'Privacy & Access': 'Lagos Tenancy Law 2011 §6 (Quiet Enjoyment & 24h Notice)',
+      'Habitability': 'Lagos Tenancy Law 2011 §7–8 (Landlord Structural Repair Duty)',
+      'Data Privacy': 'Nigeria Data Protection Act (NDPA) 2023 §25 (Lawful Consent)'
+    },
+    uk: {
+      'Auto-Renewal': 'UK Consumer Rights Act 2015 §62 (Unfair Terms)',
+      'Hidden Fees': 'UK Tenant Fees Act 2019 (Prohibited Fees Ban)',
+      'Late Penalties': 'UK Tenant Fees Act 2019 Sch. 1 (Default Fee Cap)',
+      'Privacy & Access': 'UK Housing Act 1988 (24-Hour Written Notice & Quiet Enjoyment)',
+      'Habitability': 'UK Homes (Fitness for Human Habitation) Act 2018',
+      'Data Privacy': 'UK GDPR Art. 7 (Explicit Consent)'
+    },
+    eu: {
+      'Auto-Renewal': 'EU Unfair Contract Terms Directive 93/13/EEC Annex 1(h)',
+      'Hidden Fees': 'EU Directive 93/13/EEC · Consumer Rights Directive 2011/83/EU',
+      'Late Penalties': 'EU Directive 93/13/EEC Annex 1(e) (Disproportionate Penalties)',
+      'Data Privacy': 'EU GDPR Art. 6 & Art. 7 (Freely Given Consent)'
+    }
+  };
+  const shortLawTag = isCustomJurisdiction ? customLaw : jurisdictionLabel;
   mergedFindings.forEach((f) => {
-    if (jurisdiction !== 'global' && !f.statuteRef.includes(shortLawTag)) {
-      f.statuteRef = `${f.statuteRef} · ${shortLawTag}`;
+    if (jurisdiction === 'global') return;
+    const mapped = COUNTRY_STATUTE_MAP[jurisdiction]?.[f.category];
+    if (mapped) {
+      f.statuteRef = mapped;
+    } else {
+      f.statuteRef = shortLawTag;
     }
   });
   mergedFindings.sort((a, b) => a.clauseIndex - b.clauseIndex);
