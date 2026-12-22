@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles/tokens.css?v=20261222c" />
-  <link rel="stylesheet" href="/styles/app.css?v=20261222c" />
+  <link rel="stylesheet" href="/styles/tokens.css?v=20261222d" />
+  <link rel="stylesheet" href="/styles/app.css?v=20261222d" />
 </head>
 <body>
   <header class="topbar">
@@ -161,10 +161,10 @@
       </div>
 
       <div class="score-card">
-        <span class="score-label">VERIFICATION &amp; ENGINE</span>
+        <span class="score-label">TRAPS YOU'RE FALLING INTO</span>
         <div class="score-val-row">
-          <strong class="score-mid" id="kTraps">--</strong>
-          <span class="score-sub" id="kModeSub">12 statutory rules + Gemini</span>
+          <strong class="score-big danger" id="kTraps">--</strong>
+          <span class="score-sub" id="kModeSub">click Run X-Ray</span>
         </div>
       </div>
     </section>
@@ -187,7 +187,7 @@
       <div class="pane right-pane">
         <div class="pane-header">
           <div class="tabs" id="rightTabs" role="tablist">
-            <button type="button" class="tab active" data-tab="traps" role="tab" aria-selected="true">Trap X-Ray</button>
+            <button type="button" class="tab active" data-tab="traps" role="tab" aria-selected="true">Trap X-Ray <span class="tab-badge" id="trapTabBadge" hidden>0</span></button>
             <button type="button" class="tab" data-tab="simulator" role="tab" aria-selected="false">What-If $</button>
             <button type="button" class="tab" data-tab="sparring" role="tab" aria-selected="false" style="display:inline-flex;align-items:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Live Sparring</button>
             <button type="button" class="tab" data-tab="negotiate" role="tab" aria-selected="false">Email</button>
@@ -278,6 +278,6 @@
     </div>
   </div>
 
-  <script type="module" src="/web/client.js?v=20261222c"></script>
+  <script type="module" src="/web/client.js?v=20261222d"></script>
 </body>
 </html>

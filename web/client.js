@@ -247,20 +247,28 @@ function renderScorecard() {
   const kTraps = document.getElementById('kTraps');
   const kModeSub = document.getElementById('kModeSub');
 
+  const trapTabBadge = document.getElementById('trapTabBadge');
   if (!exp) {
     kFairness.textContent = '--';
     kFairness.className = 'score-big';
     kGrade.textContent = 'READY';
     kGrade.className = 'grade-pill';
     kExposure.textContent = '--';
-    kRawSub.textContent = 'click Run X-Ray Audit';
+    kRawSub.textContent = 'click Run X-Ray';
     kSaved.textContent = '$0';
     kRedlineCount.textContent = '0 / 0 accepted';
     kTraps.textContent = '--';
-    kModeSub.textContent = '12 statutory rules + Gemini';
+    kTraps.className = 'score-big';
+    kModeSub.textContent = 'click Run X-Ray';
+    if (trapTabBadge) trapTabBadge.hidden = true;
     acceptAllBtn.disabled = true;
     return;
   }
+
+  const remainingFindings = state.audit.findings.filter((f) => !state.acceptedIds.has(f.id));
+  const remainingCount = remainingFindings.length;
+  const critCount = remainingFindings.filter((f) => f.severity === 'CRITICAL').length;
+  const highCount = remainingFindings.filter((f) => f.severity === 'HIGH').length;
 
   kFairness.textContent = `${exp.fairnessScore}/100`;
   kFairness.className = `score-big ${exp.fairnessScore >= 85 ? 'good' : exp.fairnessScore >= 60 ? 'warn' : 'danger'}`;
@@ -274,9 +282,19 @@ function renderScorecard() {
   kSaved.textContent = `+${fmtUsd(exp.savedUsd)}`;
   kRedlineCount.textContent = `${exp.acceptedCount} / ${exp.totalFindings} redlines accepted`;
 
-  kTraps.textContent = `${exp.totalFindings} Traps · ${state.audit.citationAudit.groundingPct}% Cited`;
-  const model = state.audit.metrics.modelsUsed[0] || 'deterministic';
-  kModeSub.textContent = `${model} · ${(state.audit.metrics.totalMs / 1000).toFixed(2)}s`;
+  kTraps.textContent = remainingCount === 0 ? '0 Traps' : `${remainingCount} Trap${remainingCount === 1 ? '' : 's'}`;
+  kTraps.className = `score-big ${remainingCount === 0 ? 'good' : 'danger'}`;
+  kModeSub.textContent =
+    remainingCount === 0
+      ? 'All traps neutralized'
+      : [critCount ? `${critCount} Critical` : '', highCount ? `${highCount} High` : ''].filter(Boolean).join(' · ') ||
+        `${state.audit.citationAudit.groundingPct}% cited`;
+
+  if (trapTabBadge) {
+    trapTabBadge.hidden = false;
+    trapTabBadge.textContent = String(remainingCount);
+    trapTabBadge.classList.toggle('is-safe', remainingCount === 0);
+  }
 
   acceptAllBtn.disabled = exp.totalFindings === 0;
   const acceptAllText = document.getElementById('acceptAllText');
@@ -568,9 +586,21 @@ function renderRightPane() {
 
   if (state.rightTab === 'traps') {
     const itemMap = new Map(exp.itemized.map((x) => [x.id, x]));
+    const remaining = state.audit.findings.filter((f) => !state.acceptedIds.has(f.id));
+    const remCount = remaining.length;
+    const critCount = remaining.filter((f) => f.severity === 'CRITICAL').length;
+    const highCount = remaining.filter((f) => f.severity === 'HIGH').length;
+    const breakdown = [critCount ? `${critCount} Critical` : '', highCount ? `${highCount} High` : ''].filter(Boolean).join(' · ');
     rightBody.innerHTML = `
-      <div class="verdict-card ${exp.fairnessScore >= 85 ? 'fair' : ''}">
-        <h3>Plain-English Bottom Line</h3>
+      <div class="verdict-card ${remCount === 0 ? 'fair' : ''}">
+        <div class="verdict-head-row">
+          <h3>${
+            remCount === 0
+              ? 'All Traps Neutralized — Safe to Sign'
+              : `You're Falling Into ${remCount} Hidden Trap${remCount === 1 ? '' : 's'} (${fmtUsd(exp.currentExposureUsd)} at Risk)`
+          }</h3>
+          <span class="sev-tag ${remCount === 0 ? 'FIXED' : 'CRITICAL'}">${remCount === 0 ? '0 TRAPS LEFT' : breakdown || `${remCount} ACTIVE`}</span>
+        </div>
         <p>${escapeHtml(state.audit.plainEnglishVerdict)}</p>
       </div>
       ${state.audit.findings

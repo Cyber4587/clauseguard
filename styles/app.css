@@ -2075,6 +2075,36 @@ html, body {
   color: var(--ink);
   border-bottom-color: transparent;
 }
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 5px;
+  border-radius: var(--radius-pill);
+  background: #dc2626;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+.tab-badge.is-safe {
+  background: #059669;
+}
+.verdict-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+.verdict-head-row h3 {
+  margin: 0;
+}
 
 .mini-btn {
   padding: 5px 11px;
