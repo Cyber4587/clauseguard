@@ -1716,3 +1716,509 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ==========================================================================
+   Claude & ChatGPT Frontier AI Workspace Theme
+   Warm matte charcoal canvas, editorial serif + clean sans, pill controls,
+   composer-style command bar, unified telemetry strip, and Artifacts panes.
+   ========================================================================== */
+
+html, body {
+  background-color: var(--bg);
+  background-image: none;
+  color: var(--ink);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+/* Minimalist Seamless Topbar (Claude / ChatGPT Style) */
+.topbar {
+  height: 54px;
+  padding: 0 24px;
+  background: rgba(26, 26, 25, 0.86);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.brand {
+  gap: 8px;
+}
+
+.brand-name {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.model-pill {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  letter-spacing: 0;
+}
+
+/* Pill Buttons (ChatGPT / Claude Soft Geometry) */
+.ghost-btn,
+.ghost-select,
+.preset-chip,
+.primary-btn,
+.mini-btn {
+  border-radius: var(--radius-pill);
+  box-shadow: none;
+}
+
+.ghost-btn {
+  padding: 6px 13px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.ghost-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--ink);
+}
+
+.autopilot-btn {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: #f3b099;
+  font-weight: 500;
+}
+.autopilot-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: rgba(217, 119, 87, 0.22);
+  color: #ffffff;
+}
+
+.primary-btn {
+  padding: 7px 16px;
+  border: 1px solid transparent;
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.primary-btn:hover:not(:disabled) {
+  background: var(--cta-hover);
+  color: #0f0f0e;
+}
+
+.auto-fix-btn:not(:disabled) {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 500;
+}
+.auto-fix-btn:hover:not(:disabled) {
+  border-color: var(--success);
+  background: rgba(78, 196, 142, 0.2);
+  color: #b7f0d4;
+}
+
+/* Main Workspace — Centered Calm Canvas */
+.workspace {
+  max-width: 1380px;
+  padding: 18px 24px 36px;
+  gap: 14px;
+}
+
+/* Claude / ChatGPT Prompt-Composer Styled Command Bar */
+.command-bar {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 10px 14px;
+  margin-bottom: 0;
+  box-shadow: var(--shadow-sm);
+  gap: 10px;
+}
+
+.preset-strip {
+  gap: 6px;
+}
+
+.preset-chip {
+  padding: 6px 13px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.preset-chip:hover {
+  background: var(--surface-elevated);
+  border-color: transparent;
+  color: var(--ink);
+}
+.preset-chip.active {
+  background: var(--surface-elevated);
+  border-color: var(--border-strong);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.ghost-select {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+.ghost-select:hover,
+.ghost-select:focus {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+/* Attachment Tray (Scan Paper / File / Live URL) */
+.smart-drop-bar {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 10px 14px;
+  margin-bottom: 0;
+}
+.drop-trigger {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.drop-trigger:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+}
+.camera-trigger {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+}
+.camera-trigger strong {
+  color: #f3b099;
+}
+.url-input {
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: 7px 14px;
+}
+.url-input:focus {
+  border-color: var(--accent);
+  background: var(--surface-subtle);
+}
+
+/* Unified Whisper-Quiet Telemetry Strip (Replaces Heavy Cyber Cards) */
+.score-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  margin-bottom: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.score-card {
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  padding: 12px 18px;
+  box-shadow: none;
+}
+.score-card:last-child {
+  border-right: none;
+}
+.score-card::before {
+  display: none;
+}
+.score-card:hover {
+  transform: none;
+  background: rgba(255, 255, 255, 0.02);
+}
+.score-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+}
+.score-big {
+  font-family: var(--font-sans);
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.score-mid {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+}
+.grade-pill {
+  background: var(--surface-elevated);
+  border-color: var(--border);
+  font-weight: 600;
+}
+
+/* Claude Artifacts Split-Pane Workspace */
+.split-deck {
+  gap: 16px;
+}
+
+.pane {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  min-height: 520px;
+  max-height: calc(100vh - 240px);
+}
+
+.pane-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 18px;
+  min-height: 54px;
+}
+
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.doc-title {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  color: var(--ink);
+  margin-top: 1px;
+}
+
+/* Segmented Pill Tabs (Claude Artifacts / ChatGPT Canvas Style) */
+.tabs {
+  height: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 3px;
+  gap: 2px;
+}
+
+.tab {
+  border-bottom: none;
+  border-radius: var(--radius-pill);
+  padding: 5px 12px;
+  height: auto;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  transition: background 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.tab:hover {
+  color: var(--ink);
+}
+.tab.active {
+  background: var(--surface-elevated);
+  color: var(--ink);
+  border-bottom-color: transparent;
+}
+
+.mini-btn {
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+.mini-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--ink);
+}
+
+/* Calm Document Reading Canvas */
+.doc-sheet-body {
+  background: var(--surface-subtle);
+  padding: 20px 24px;
+}
+
+.clause-block {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border-left-width: 3px;
+  margin-bottom: 12px;
+}
+.clause-block:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+.clause-text {
+  font-size: 14px;
+  line-height: 1.68;
+  color: var(--ink);
+}
+
+/* Right Pane Cards & Sparring Chat (ChatGPT / Claude Message Style) */
+.verdict-card,
+.trap-card {
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+.trap-card {
+  background: var(--surface-subtle);
+  border-color: var(--border);
+}
+.trap-card:hover {
+  border-color: var(--border-strong);
+  background: #222220;
+}
+
+.spar-meter-card {
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+}
+.spar-fill {
+  background: linear-gradient(90deg, var(--accent), var(--success));
+}
+.spar-msg {
+  border-radius: 16px;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.spar-msg.you {
+  background: var(--surface-elevated);
+  border-color: var(--border-strong);
+  border-bottom-right-radius: 4px;
+}
+.spar-msg.them {
+  background: var(--surface-subtle);
+  border-color: var(--border);
+  border-bottom-left-radius: 4px;
+}
+.spar-input-row input {
+  border-radius: var(--radius-pill);
+  padding: 9px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+}
+
+/* Popover, Modal, Drawer, Banners & Scan HUD in Warm Charcoal */
+.tools-popover {
+  background: #242422;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+.tools-item:hover {
+  background: var(--surface-elevated);
+}
+
+.narrator-strip {
+  background: var(--surface);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+}
+.narrator-badge {
+  background: var(--accent);
+  color: #171716;
+}
+
+.scan-result-banner {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--danger-border);
+  background: linear-gradient(95deg, rgba(242, 116, 116, 0.14), var(--surface) 60%);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 0;
+}
+.scan-result-banner.safe {
+  border-color: var(--success-border);
+  background: linear-gradient(95deg, rgba(78, 196, 142, 0.14), var(--surface) 60%);
+  box-shadow: var(--shadow-sm);
+}
+
+.scan-hud-card {
+  background: #232321;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+.scan-radar-box {
+  border-color: var(--accent-border);
+  background: var(--bg);
+  color: var(--accent);
+}
+.scan-laser-line {
+  background: linear-gradient(90deg, transparent, var(--accent), #f3b099, transparent);
+  box-shadow: 0 0 12px var(--accent);
+}
+.scan-hud-badge {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: #f3b099;
+}
+.scan-step {
+  background: var(--surface-subtle);
+  border-color: var(--border);
+}
+.scan-step.active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+.scan-step.active span {
+  background: var(--accent);
+  color: #171716;
+}
+
+.drawer-panel {
+  background: var(--bg);
+  border-left: 1px solid var(--border-strong);
+}
+
+@media (max-width: 960px) {
+  .score-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .score-card:nth-child(2) {
+    border-right: none;
+  }
+  .score-card:nth-child(1),
+  .score-card:nth-child(2) {
+    border-bottom: 1px solid var(--border);
+  }
+  .pane {
+    max-height: none;
+    min-height: 420px;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar { padding: 0 14px; }
+  .workspace { padding: 12px 12px 28px; }
+  .command-bar { padding: 10px 12px; border-radius: 16px; }
+  .model-pill { display: none; }
+  .score-card { padding: 10px 12px; }
+  .score-big { font-size: 20px; }
+}

@@ -143,11 +143,8 @@ function showScanResultBanner(scrollIntoView = true) {
   }
   if (scanResultSub) {
     scanResultSub.textContent = isSafe
-      ? `Fairness score jumped to ${exp.fairnessScore}/100. Print your 1-page addendum or hear Despina's verdict.`
-      : `Fairness score: ${exp.fairnessScore}/100 · Audited in ${(state.audit.metrics.totalMs / 1000).toFixed(2)}s · Click Auto-Fix All or Hear Verdict.`;
-  }
-  if (bannerFixText) {
-    bannerFixText.textContent = isSafe ? 'Print Addendum' : 'Auto-Fix All';
+      ? `Fairness score jumped to ${exp.fairnessScore}/100. Ready to print your fair addendum.`
+      : `Fairness score: ${exp.fairnessScore}/100 · Audited in ${(state.audit.metrics.totalMs / 1000).toFixed(2)}s`;
   }
   scanResultBanner.hidden = false;
   if (scrollIntoView && state.autoMove) {
@@ -271,10 +268,13 @@ function renderPresetStrip() {
   );
   btns.push(`
     <button type="button" class="preset-chip ${state.selectedId === 'custom' ? 'active' : ''}" data-id="custom" role="tab" aria-selected="${state.selectedId === 'custom'}">
-      + Paste Custom Contract
+      + Custom
     </button>
   `);
   presetStrip.innerHTML = btns.join('');
+  if (auditBtn) {
+    auditBtn.hidden = state.selectedId !== 'custom';
+  }
 }
 
 // --- Live 60fps Scorecard Update ---
