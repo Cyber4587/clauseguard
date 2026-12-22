@@ -170,7 +170,7 @@ export async function auditContract(input = {}) {
   }
 
   // Step 2: Deterministic 12-Rule Statutory & Fee-Trap Scan (<2ms)
-  const det = detectDeterministicTraps(contractText, baseValueUsd);
+  const det = detectDeterministicTraps(contractText, baseValueUsd, jurisdiction);
   const validClauseIds = new Set(det.clauses.map((c) => c.id));
   const simDefaults = { missedCancelWindow: true, lateDays: 5, earlyExitMonths: 1 };
   const initialExposure = computeFinancialExposure(det.findings, simDefaults, []);

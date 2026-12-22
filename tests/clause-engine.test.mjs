@@ -163,3 +163,18 @@ test('3. Each rule gets a relevant per-country citation or is explicitly labeled
     assert.match(f.statuteRef, /unverified/i);
   }
 });
+
+test('4. California deposit limit (AB 12 / CA Civil Code §1950.5(c)) flags >1 month deposit and explains exceptions', async () => {
+  const caRes = await auditContract({ contractId: 'student-lease', jurisdiction: 'us-ca', demoMode: true });
+  const depFlag = caRes.findings.find((f) => f.ruleId === 'CA_EXCESSIVE_DEPOSIT');
+  assert.ok(depFlag, 'Must flag $2,175 deposit exceeding 1-month $1,450 rent cap in California');
+  assert.equal(depFlag.citationStatus, 'verified');
+  assert.match(depFlag.statuteRef, /1950\.5/i);
+  assert.match(depFlag.whyRisky, /2 properties|4.*units/i);
+  assert.match(depFlag.whyRisky, /service\s*member/i);
+  assert.equal(depFlag.baseExposureUsd, 725);
+
+  // Must NOT trigger for non-CA jurisdictions
+  const ukRes = await auditContract({ contractId: 'student-lease', jurisdiction: 'uk', demoMode: true });
+  assert.equal(ukRes.findings.some((f) => f.ruleId === 'CA_EXCESSIVE_DEPOSIT'), false);
+});

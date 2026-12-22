@@ -114,6 +114,34 @@ const RULE_CATALOG = [
       )
   },
   {
+    id: 'CA_EXCESSIVE_DEPOSIT',
+    title: 'Security Deposit Exceeds California 1-Month Rent Cap (Check Exceptions)',
+    severity: 'HIGH',
+    category: 'Financial Trap',
+    jurisdictions: ['us-ca'],
+    primaryTrigger: /deposit/i,
+    test: (t, baseVal, jurisdiction) => {
+      if (jurisdiction !== 'us-ca') return false;
+      if (!/(?:security\s+)?deposit/i.test(t) || !(baseVal > 0)) return false;
+      const dep = extractFirstDollar(t, 0);
+      return dep > baseVal;
+    },
+    statuteRef: 'CA Civil Code §1950.5(c) (AB 12: 1-month rent cap; 2-month exception for small landlords owning <= 2 properties / <= 4 units)',
+    whyRisky:
+      'Under CA Civil Code §1950.5(c) (AB 12), residential security deposits are capped at 1 month’s rent. Exception: a natural-person landlord (or LLC of natural persons) owning no more than 2 residential properties with <= 4 total rental units may charge up to 2 months’ rent — unless the tenant is an active-duty service member (always capped at 1 month).',
+    estimate: (clauseText, baseVal) => {
+      const dep = extractFirstDollar(clauseText, baseVal);
+      return { baseUsd: Math.max(0, Math.round(dep - baseVal)), simType: 'fixed', unitUsd: 0 };
+    },
+    fairRewrite: (clauseText, baseVal) => {
+      const cap = Math.round(baseVal || 0).toLocaleString('en-US');
+      return clauseText.replace(
+        /\$\s*[0-9][0-9,]*(?:\.\d{1,2})?(\s*(?:security\s+)?deposit)/i,
+        `$${cap}$1 (capped at 1 month’s rent under CA Civil Code §1950.5(c) unless small-landlord exception applies)`
+      );
+    }
+  },
+  {
     id: 'EXCESSIVE_LATE_FEE',
     title: 'Compounding Daily Late-Fee Penalty Without Grace Period',
     severity: 'CRITICAL',
@@ -301,14 +329,15 @@ const RULE_CATALOG = [
 /**
  * Deterministic Tool #1: Scan all clauses against 12 statutory/predatory rule detectors.
  */
-export function detectDeterministicTraps(contractText = '', baseValueUsd = 1000) {
+export function detectDeterministicTraps(contractText = '', baseValueUsd = 1000, jurisdiction = 'global') {
   const start = performance.now();
   const clauses = splitIntoClauses(contractText);
   const findings = [];
 
   for (const clause of clauses) {
     for (const rule of RULE_CATALOG) {
-      if (rule.test(clause.text) && !isTriggerNegated(clause.text, rule.primaryTrigger)) {
+      if (rule.jurisdictions && !rule.jurisdictions.includes(jurisdiction)) continue;
+      if (rule.test(clause.text, baseValueUsd, jurisdiction) && !isTriggerNegated(clause.text, rule.primaryTrigger)) {
         const est = rule.estimate(clause.text, baseValueUsd);
         findings.push({
           id: `${clause.id}_${rule.id}`,
@@ -325,7 +354,7 @@ export function detectDeterministicTraps(contractText = '', baseValueUsd = 1000)
           baseExposureUsd: est.baseUsd,
           simType: est.simType,
           unitUsd: est.unitUsd,
-          fairRewrite: rule.fairRewrite(clause.text),
+          fairRewrite: rule.fairRewrite(clause.text, baseValueUsd),
           source: 'deterministic-rules'
         });
       }
