@@ -600,7 +600,7 @@ function renderRightPane() {
             <article class="trap-card ${accepted ? 'accepted' : ''}" data-finding-id="${f.id}">
               <div class="trap-head">
                 <h4 class="trap-title">${escapeHtml(f.title)}</h4>
-                <span class="trap-cost">${fmtUsd(item?.exposureUsd ?? f.baseExposureUsd)}</span>
+                <span class="trap-cost">Est. ${fmtUsd(item?.exposureUsd ?? f.baseExposureUsd)}</span>
               </div>
               <div class="trap-meta">
                 <button type="button" class="cite-pill" data-jump="${f.clauseId}">[${f.clauseId}]</button>
@@ -609,6 +609,7 @@ function renderRightPane() {
                 <span>${escapeHtml(f.statuteRef)}</span>
               </div>
               <p class="trap-why">${escapeHtml(f.whyRisky)}</p>
+              ${item?.formula ? `<div class="pane-hint" style="margin:4px 0 6px;">${escapeHtml(item.formula)}</div>` : ''}
               <div class="diff-box">${renderWordDiffHtml(f.originalText, f.fairRewrite)}</div>
               <div class="trap-actions">
                 <span class="pane-hint">${f.source === 'gemini-semantic' ? 'Gemini Semantic Audit' : 'Deterministic Statutory Rule'}</span>
@@ -659,9 +660,10 @@ function renderRightPane() {
                 <div class="bar-top">
                   <span>[${item.clauseId}] ${escapeHtml(item.title)}</span>
                   <span style="font-family:var(--font-mono);color:${item.accepted ? 'var(--success)' : 'var(--danger)'}">
-                    ${item.accepted ? 'SAVED ' : ''}${fmtUsd(item.exposureUsd)}
+                    ${item.accepted ? 'EST. SAVED ' : 'EST. '}${fmtUsd(item.exposureUsd)}
                   </span>
                 </div>
+                <div class="pane-hint" style="margin:2px 0 4px;">${escapeHtml(item.formula || '')}</div>
                 <div class="bar-track"><div class="bar-fill ${item.accepted ? 'fixed' : ''}" style="width:${pct}%"></div></div>
               </div>
             `;
@@ -689,9 +691,10 @@ function renderRightPane() {
                 <div class="bar-top">
                   <span>[${item.clauseId}] ${escapeHtml(item.title)}</span>
                   <span style="font-family:var(--font-mono);color:${item.accepted ? 'var(--success)' : 'var(--danger)'}">
-                    ${item.accepted ? 'SAVED ' : ''}${fmtUsd(item.exposureUsd)}
+                    ${item.accepted ? 'EST. SAVED ' : 'EST. '}${fmtUsd(item.exposureUsd)}
                   </span>
                 </div>
+                <div class="pane-hint" style="margin:2px 0 4px;">${escapeHtml(item.formula || '')}</div>
                 <div class="bar-track"><div class="bar-fill ${item.accepted ? 'fixed' : ''}" style="width:${pct}%"></div></div>
               </div>
             `;

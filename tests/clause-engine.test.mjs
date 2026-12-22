@@ -194,3 +194,15 @@ test('5. Redline rewrites preserve original clause numbering/heading and stay in
   assert.match(late.fairRewrite, /^2\.\s+LATE FEES\./, 'Must preserve original clause number & heading (2. LATE FEES.)');
   assert.match(liab.fairRewrite, /^3\.\s+LIABILITY\./, 'Must preserve original clause number & heading (3. LIABILITY.)');
 });
+
+test('6. Financial exposure is explicitly marked as estimate and includes transparent formula per item', () => {
+  const lease = getContractById('student-lease');
+  const det = detectDeterministicTraps(lease.text, lease.baseValueUsd);
+  const exp = computeFinancialExposure(det.findings, { missedCancelWindow: true, lateDays: 5, earlyExitMonths: 1 }, []);
+  assert.equal(exp.isEstimate, true);
+  for (const item of exp.itemized) {
+    assert.equal(typeof item.formula, 'string');
+    assert.ok(item.formula.length > 5, `Item ${item.clauseId} must include a non-empty estimate formula`);
+    assert.match(item.formula, /est/i);
+  }
+});

@@ -432,13 +432,26 @@ export function computeFinancialExposure(
   let penaltyPoints = 0;
 
   const itemized = findings.map((f) => {
-    let clauseUsd = Number(f.baseExposureUsd || 0);
-    if (f.simType === 'renewal' && simParams.missedCancelWindow) {
-      clauseUsd += Number(f.unitUsd || 0);
+    const base = Number(f.baseExposureUsd || 0);
+    const unit = Number(f.unitUsd || 0);
+    let clauseUsd = base;
+    let formula = `Est. fixed cost: $${base.toLocaleString('en-US')}`;
+    if (f.simType === 'renewal') {
+      if (simParams.missedCancelWindow) {
+        clauseUsd += unit;
+        formula = `Est. $${base.toLocaleString('en-US')} base + $${unit.toLocaleString('en-US')} missed renewal = $${clauseUsd.toLocaleString('en-US')}`;
+      } else {
+        formula = `Est. $${base.toLocaleString('en-US')} base (renewal window met = +$0)`;
+      }
     } else if (f.simType === 'lateDays') {
-      clauseUsd = Math.round(Number(f.baseExposureUsd || 0) + Number(f.unitUsd || 75) * Math.max(0, Number(simParams.lateDays || 0)));
+      const days = Math.max(0, Number(simParams.lateDays || 0));
+      const rate = unit || 75;
+      clauseUsd = Math.round(base + rate * days);
+      formula = `Est. $${base.toLocaleString('en-US')} base + ($${rate}/day × ${days} late days) = $${clauseUsd.toLocaleString('en-US')}`;
     } else if (f.simType === 'earlyExit') {
-      clauseUsd = Math.round(Number(f.baseExposureUsd || 0) + Number(f.unitUsd || 0) * Math.max(0, Number(simParams.earlyExitMonths || 0)));
+      const months = Math.max(0, Number(simParams.earlyExitMonths || 0));
+      clauseUsd = Math.round(base + unit * months);
+      formula = `Est. $${base.toLocaleString('en-US')} base + ($${unit.toLocaleString('en-US')}/mo × ${months} mo) = $${clauseUsd.toLocaleString('en-US')}`;
     }
 
     const accepted = acceptedSet.has(f.id);
@@ -453,6 +466,7 @@ export function computeFinancialExposure(
       clauseId: f.clauseId,
       title: f.title,
       exposureUsd: clauseUsd,
+      formula,
       accepted
     };
   });
@@ -471,6 +485,7 @@ export function computeFinancialExposure(
     : 'PREDATORY';
 
   return {
+    isEstimate: true,
     rawExposureUsd,
     currentExposureUsd,
     savedUsd,
