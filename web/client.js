@@ -182,7 +182,7 @@ function renderPresetStrip() {
   );
   btns.push(`
     <button type="button" class="preset-chip ${state.selectedId === 'custom' ? 'active' : ''}" data-id="custom" role="tab" aria-selected="${state.selectedId === 'custom'}">
-      + Custom
+      Paste Contract
     </button>
   `);
   presetStrip.innerHTML = btns.join('');
@@ -307,6 +307,12 @@ function renderDocumentPane() {
         state.custom.baseValueUsd = Number(document.getElementById('cBase').value || 1000);
         state.custom.text = document.getElementById('cText').value;
         docTitle.textContent = state.custom.title;
+        const det = detectJurisdictionFromContractText(state.custom.text, state.custom.counterparty, 'custom');
+        if (det) {
+          state.jurisdiction = det.jurisdiction;
+          if (jurisdictionSelect) jurisdictionSelect.value = det.jurisdiction;
+          renderPolicyStrip(det.sourceLabel);
+        }
       });
     });
     return;
@@ -1167,6 +1173,7 @@ presetStrip.addEventListener('click', (e) => {
   state.acceptedIds.clear();
   state.selectedClauseId = null;
   renderPresetStrip();
+  syncPolicyForSelectedContract();
   renderScorecard();
   renderDocumentPane();
   renderRightPane();
@@ -1439,23 +1446,104 @@ function applyDetectedJurisdiction(det, sourceLabel) {
   renderDocumentPane();
 }
 
+let userLocalGeo = { jurisdiction: 'global', countryName: 'Global Standard', sourceLabel: 'ACTIVE POLICY' };
+
+function detectJurisdictionFromContractText(text = '', counterparty = '', contractId = '') {
+  if (contractId === 'student-lease') {
+    return { jurisdiction: 'us-ca', sourceLabel: 'CONTRACT POLICY · US LEASE' };
+  }
+  if (contractId === 'freelance-dev') {
+    return { jurisdiction: 'us-ny', sourceLabel: 'CONTRACT POLICY · US FREELANCE' };
+  }
+  if (contractId === 'saas-membership') {
+    return { jurisdiction: 'global', sourceLabel: 'CONTRACT POLICY · CONSUMER SAAS' };
+  }
+
+  const hay = `${text} ${counterparty}`;
+  if (/\b(nigeria|lagos|abuja|fccpc|ndpa|naira)\b|₦|\bngn\b/i.test(hay)) {
+    return { jurisdiction: 'ng-lagos', sourceLabel: 'DETECTED FROM CONTRACT · NG' };
+  }
+  if (/\b(united kingdom|england|wales|scotland|london|uk gdpr|tenant fees act|gbp)\b|£/i.test(hay)) {
+    return { jurisdiction: 'uk', sourceLabel: 'DETECTED FROM CONTRACT · UK' };
+  }
+  if (/\b(california|san francisco|los angeles|ccpa|ca civil code)\b/i.test(hay)) {
+    return { jurisdiction: 'us-ca', sourceLabel: 'DETECTED FROM CONTRACT · US-CA' };
+  }
+  if (/\b(new york|manhattan|brooklyn|ny gol)\b/i.test(hay)) {
+    return { jurisdiction: 'us-ny', sourceLabel: 'DETECTED FROM CONTRACT · US-NY' };
+  }
+  if (/\b(texas|austin|dallas|houston)\b/i.test(hay)) {
+    return { jurisdiction: 'us-tx', sourceLabel: 'DETECTED FROM CONTRACT · US-TX' };
+  }
+  if (/\b(european union|gdpr|berlin|paris|amsterdam|madrid|dublin|eur)\b|€/i.test(hay)) {
+    return { jurisdiction: 'eu', sourceLabel: 'DETECTED FROM CONTRACT · EU' };
+  }
+  if (/\b(canada|ontario|toronto|vancouver|pipeda|cad)\b/i.test(hay)) {
+    return { jurisdiction: 'ca', sourceLabel: 'DETECTED FROM CONTRACT · CA' };
+  }
+  if (/\b(india|mumbai|bengaluru|delhi|inr|rupees)\b|₹/i.test(hay)) {
+    return { jurisdiction: 'in', sourceLabel: 'DETECTED FROM CONTRACT · IN' };
+  }
+  if (/\b(australia|sydney|melbourne|aud)\b/i.test(hay)) {
+    return { jurisdiction: 'au', sourceLabel: 'DETECTED FROM CONTRACT · AU' };
+  }
+  if (/\b(south africa|johannesburg|cape town|zar)\b/i.test(hay)) {
+    return { jurisdiction: 'za', sourceLabel: 'DETECTED FROM CONTRACT · ZA' };
+  }
+  if (/\b(kenya|nairobi|kes)\b/i.test(hay)) {
+    return { jurisdiction: 'ke', sourceLabel: 'DETECTED FROM CONTRACT · KE' };
+  }
+  if (/\b(ghana|accra|ghs)\b/i.test(hay)) {
+    return { jurisdiction: 'gh', sourceLabel: 'DETECTED FROM CONTRACT · GH' };
+  }
+  if (/\b(united arab emirates|dubai|abu dhabi|aed)\b/i.test(hay)) {
+    return { jurisdiction: 'ae', sourceLabel: 'DETECTED FROM CONTRACT · AE' };
+  }
+  if (/\b(singapore|sgd)\b/i.test(hay)) {
+    return { jurisdiction: 'sg', sourceLabel: 'DETECTED FROM CONTRACT · SG' };
+  }
+  if (/\b(delaware|united states|u\.s\.a\.|llc|inc\.|corp\.|usd)\b|\$/i.test(hay)) {
+    return { jurisdiction: 'us-ca', sourceLabel: 'DETECTED FROM CONTRACT · US' };
+  }
+  return null;
+}
+
+function syncPolicyForSelectedContract() {
+  if (state.selectedId === 'custom') {
+    const detected = detectJurisdictionFromContractText(state.custom.text, state.custom.counterparty, 'custom');
+    if (detected) {
+      applyDetectedJurisdiction(detected, detected.sourceLabel);
+    } else {
+      applyDetectedJurisdiction(userLocalGeo, userLocalGeo.sourceLabel);
+    }
+    return;
+  }
+  const preset = getContractById(state.selectedId);
+  const detected = detectJurisdictionFromContractText(preset?.text, preset?.counterparty, preset?.id);
+  if (detected) {
+    applyDetectedJurisdiction(detected, detected.sourceLabel);
+  }
+}
+
 async function autoDetectJurisdiction() {
-  // 1. Instant 0ms browser timezone/locale detection
+  // 1. Instant 0ms browser timezone/locale detection (stored as user's local fallback)
   const browserDet = detectJurisdictionFromBrowser();
-  applyDetectedJurisdiction(
-    browserDet,
-    browserDet.jurisdiction === 'global' ? 'ACTIVE POLICY' : 'AUTO-DETECTED'
-  );
-  // 2. Refine with Vercel Edge IP country header (/api/geo) when available
+  userLocalGeo = {
+    ...browserDet,
+    sourceLabel: browserDet.jurisdiction === 'global' ? 'ACTIVE POLICY' : 'YOUR LOCATION'
+  };
+  // 2. Refine user's local fallback with Vercel Edge IP country header (/api/geo)
   try {
     const r = await fetch('/api/geo');
     if (r.ok) {
       const data = await r.json();
       if (data?.ok && data.detected && data.jurisdiction) {
-        applyDetectedJurisdiction(data, `AUTO-DETECTED · ${data.countryCode || 'IP'}`);
+        userLocalGeo = { ...data, sourceLabel: `YOUR LOCATION · ${data.countryCode || 'IP'}` };
       }
     }
   } catch {}
+  // 3. Apply the contract's own detected country/policy first (falls back to user's location)
+  syncPolicyForSelectedContract();
 }
 
 // --- Jurisdiction Lens Switcher (15 Presets + Custom Country/Law) ---
