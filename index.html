@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles/tokens.css?v=20261222b" />
-  <link rel="stylesheet" href="/styles/app.css?v=20261222b" />
+  <link rel="stylesheet" href="/styles/tokens.css?v=20261222c" />
+  <link rel="stylesheet" href="/styles/app.css?v=20261222c" />
 </head>
 <body>
   <header class="topbar">
@@ -89,7 +89,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.7l-5 3.6 1.9 5.7L12 16.4 7.1 20 9 14.3 4 10.7l6.1-1.9L12 3z"></path></svg>
           <span id="acceptAllText">Auto-Fix All</span>
         </button>
-        <button type="button" id="auditBtn" class="primary-btn" hidden>
+        <button type="button" id="auditBtn" class="primary-btn">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><line x1="7" y1="12" x2="17" y2="12"></line></svg>
           <span id="auditBtnText">Run X-Ray</span>
         </button>
@@ -123,7 +123,7 @@
       <button type="button" class="mini-btn" id="narratorStopBtn">Dismiss</button>
     </div>
 
-    <!-- High-Visibility Scan Result Spotlight Banner -->
+    <!-- Clean Scan Result Status Strip (Single Despina lives in Topbar) -->
     <section class="scan-result-banner" id="scanResultBanner" hidden aria-live="polite">
       <div class="scan-result-main">
         <span class="scan-result-pill" id="scanResultPill">X-RAY COMPLETE</span>
@@ -131,13 +131,6 @@
           <strong id="scanResultHeadline">4 Hidden Traps Found — $2,950 at Risk</strong>
           <p id="scanResultSub">Plain-English redlines and negotiation scripts are ready below.</p>
         </div>
-      </div>
-      <div class="scan-result-actions">
-        <button type="button" class="mini-btn" id="bannerSpeakBtn">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
-          Hear Despina
-        </button>
-        <button type="button" class="mini-btn" id="bannerDismissBtn" aria-label="Dismiss scan banner">✕</button>
       </div>
     </section>
 
@@ -285,6 +278,6 @@
     </div>
   </div>
 
-  <script type="module" src="/web/client.js?v=20261222"></script>
+  <script type="module" src="/web/client.js?v=20261222c"></script>
 </body>
 </html>

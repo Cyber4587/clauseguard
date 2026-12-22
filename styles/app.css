@@ -2,6 +2,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -1839,8 +1843,8 @@ html, body {
 /* Main Workspace — Centered Calm Canvas */
 .workspace {
   max-width: 1380px;
-  padding: 18px 24px 36px;
-  gap: 14px;
+  padding: 22px 32px 40px;
+  gap: 18px;
 }
 
 /* Claude / ChatGPT Prompt-Composer Styled Command Bar */
@@ -1975,6 +1979,7 @@ html, body {
   font-family: var(--font-sans);
   font-size: 15px;
   font-weight: 600;
+  white-space: nowrap;
 }
 .grade-pill {
   background: var(--surface-elevated);
@@ -1984,7 +1989,7 @@ html, body {
 
 /* Claude Artifacts Split-Pane Workspace */
 .split-deck {
-  gap: 16px;
+  gap: 22px;
 }
 
 .pane {
@@ -1992,15 +1997,16 @@ html, body {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  min-height: 520px;
-  max-height: calc(100vh - 240px);
+  min-height: 540px;
+  max-height: calc(100vh - 215px);
 }
 
 .pane-header {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  padding: 10px 18px;
-  min-height: 54px;
+  padding: 12px 20px;
+  min-height: 56px;
+  flex-wrap: wrap;
 }
 
 .eyebrow {
@@ -2025,7 +2031,30 @@ html, body {
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   padding: 3px;
-  gap: 2px;
+  gap: 3px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.export-menu-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+.export-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 176px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: rgba(11, 16, 29, 0.98);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .tab {

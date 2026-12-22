@@ -128,28 +128,9 @@ function hideScanHud() {
   scanOverlay.setAttribute('aria-hidden', 'true');
 }
 
-function showScanResultBanner(scrollIntoView = true) {
-  if (!scanResultBanner || !state.audit) return;
-  const exp = getLiveExposure();
-  const isSafe = exp.currentExposureUsd === 0;
-  scanResultBanner.classList.toggle('safe', isSafe);
-  if (scanResultPill) {
-    scanResultPill.textContent = isSafe ? 'ALL CLEAR' : 'X-RAY COMPLETE';
-  }
-  if (scanResultHeadline) {
-    scanResultHeadline.textContent = isSafe
-      ? `${state.audit.title} — All Traps Neutralized ($0 at Risk)`
-      : `${state.audit.title} — ${exp.totalFindings} Hidden Trap${exp.totalFindings === 1 ? '' : 's'} Found ($${exp.currentExposureUsd.toLocaleString('en-US')} at Risk)`;
-  }
-  if (scanResultSub) {
-    scanResultSub.textContent = isSafe
-      ? `Fairness score jumped to ${exp.fairnessScore}/100. Ready to print your fair addendum.`
-      : `Fairness score: ${exp.fairnessScore}/100 · Audited in ${(state.audit.metrics.totalMs / 1000).toFixed(2)}s`;
-  }
-  scanResultBanner.hidden = false;
-  if (scrollIntoView && state.autoMove) {
-    scanResultBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
+function showScanResultBanner() {
+  // Scorecard strip displays live score, exposure, and savings cleanly without a redundant banner.
+  if (scanResultBanner) scanResultBanner.hidden = true;
 }
 
 function syncAutoMoveUi() {
@@ -166,27 +147,6 @@ autoMoveBtn?.addEventListener('click', () => {
     localStorage.setItem('clauseguard_automove', state.autoMove ? 'on' : 'off');
   } catch {}
   syncAutoMoveUi();
-
-toolsMenuBtn?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  const willOpen = toolsPopover.hidden;
-  toolsPopover.hidden = !willOpen;
-  toolsMenuBtn.setAttribute('aria-expanded', String(willOpen));
-});
-document.addEventListener('click', (e) => {
-  if (toolsPopover && !toolsPopover.hidden && !toolsPopover.contains(e.target) && e.target !== toolsMenuBtn) {
-    toolsPopover.hidden = true;
-    toolsMenuBtn?.setAttribute('aria-expanded', 'false');
-  }
-});
-
-toggleScanDockBtn?.addEventListener('click', () => {
-  if (!smartDropZone) return;
-  const willOpen = smartDropZone.hidden;
-  smartDropZone.hidden = !willOpen;
-  toggleScanDockBtn.setAttribute('aria-expanded', String(willOpen));
-  toggleScanDockBtn.classList.toggle('is-on', willOpen);
-});
   showToast(state.autoMove ? 'Auto-Move ON — smooth auto-scroll active' : 'Auto-Move OFF — manual scroll control');
 });
 syncAutoMoveUi();
@@ -202,6 +162,12 @@ document.addEventListener('click', (e) => {
     toolsPopover.hidden = true;
     toolsMenuBtn?.setAttribute('aria-expanded', 'false');
   }
+  const expPop = document.getElementById('exportPopover');
+  const expBtn = document.getElementById('exportMenuBtn');
+  if (expPop && !expPop.hidden && !expPop.contains(e.target) && e.target !== expBtn) {
+    expPop.hidden = true;
+    expBtn?.setAttribute('aria-expanded', 'false');
+  }
 });
 
 toggleScanDockBtn?.addEventListener('click', () => {
@@ -210,19 +176,6 @@ toggleScanDockBtn?.addEventListener('click', () => {
   smartDropZone.hidden = !willOpen;
   toggleScanDockBtn.setAttribute('aria-expanded', String(willOpen));
   toggleScanDockBtn.classList.toggle('is-on', willOpen);
-});
-
-bannerSpeakBtn?.addEventListener('click', () => speakBtn?.click());
-bannerFixBtn?.addEventListener('click', () => {
-  const exp = getLiveExposure();
-  if (exp.currentExposureUsd === 0) {
-    printFormalAddendum();
-  } else {
-    acceptAllBtn?.click();
-  }
-});
-bannerDismissBtn?.addEventListener('click', () => {
-  if (scanResultBanner) scanResultBanner.hidden = true;
 });
 const inspectorContent = document.getElementById('inspectorContent');
 const narratorStrip = document.getElementById('narratorStrip');
@@ -273,7 +226,7 @@ function renderPresetStrip() {
   `);
   presetStrip.innerHTML = btns.join('');
   if (auditBtn) {
-    auditBtn.hidden = state.selectedId !== 'custom';
+    auditBtn.hidden = false;
   }
 }
 
@@ -330,8 +283,8 @@ function renderScorecard() {
   if (acceptAllText) {
     acceptAllText.textContent =
       exp.acceptedCount === exp.totalFindings && exp.totalFindings > 0
-        ? 'Reset Redlines'
-        : 'Auto-Fix All Traps';
+        ? 'Reset Fixes'
+        : 'Auto-Fix All';
   }
 }
 
@@ -522,16 +475,37 @@ function renderRightActions() {
     return;
   }
   rightActions.innerHTML = `
-    <button type="button" class="mini-btn" id="printAddendumBtn" title="Print a formal 1-page paper addendum with signature lines"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>Print Addendum</button>
-    <button type="button" class="mini-btn" id="dlCleanBtn" title="Download clean contract text with your accepted fair rewrites applied">Safe .txt</button>
-    <button type="button" class="mini-btn" id="dlPacketBtn">Redline .md</button>
+    <div class="export-menu-wrap">
+      <button type="button" class="mini-btn" id="exportMenuBtn" aria-haspopup="true" aria-expanded="false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        Export
+      </button>
+      <div class="export-popover" id="exportPopover" hidden>
+        <button type="button" class="tools-item" id="printAddendumBtn">Print 1-Page Addendum</button>
+        <button type="button" class="tools-item" id="dlCleanBtn">Download Safe Contract (.txt)</button>
+        <button type="button" class="tools-item" id="dlPacketBtn">Download Redline Packet (.md)</button>
+      </div>
+    </div>
   `;
-  document.getElementById('printAddendumBtn')?.addEventListener('click', printPaperAddendum);
+  const expBtn = document.getElementById('exportMenuBtn');
+  const expPop = document.getElementById('exportPopover');
+  expBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = expPop.hidden;
+    expPop.hidden = !open;
+    expBtn.setAttribute('aria-expanded', String(open));
+  });
+  document.getElementById('printAddendumBtn')?.addEventListener('click', () => {
+    if (expPop) expPop.hidden = true;
+    printPaperAddendum();
+  });
   document.getElementById('dlCleanBtn')?.addEventListener('click', () => {
+    if (expPop) expPop.hidden = true;
     downloadFile(`${state.audit.contractId}-safe-contract.txt`, buildCleanContractText());
     showToast('Downloaded clean redlined contract (.txt)');
   });
   document.getElementById('dlPacketBtn')?.addEventListener('click', () => {
+    if (expPop) expPop.hidden = true;
     downloadFile(`${state.audit.contractId}-redline-packet.md`, buildRedlineMarkdown());
     showToast('Downloaded Redline Packet (.md)');
   });
@@ -577,11 +551,16 @@ function renderRightPane() {
   renderRightActions();
   if (!state.audit) {
     rightBody.innerHTML = `
-      <div style="padding:48px 20px;text-align:center;color:var(--ink-muted);">
-        <p style="font-family:var(--font-serif);font-size:24px;color:var(--ink);margin:0 0 8px;">Ready for Contract X-Ray</p>
-        <p style="margin:0 0 14px;">Click <strong>Run X-Ray Audit</strong> (or <strong>Auto-Pilot Tour</strong>) to detect predatory traps, simulate hidden dollar costs at 60fps, and generate side-by-side fair redlines.</p>
+      <div style="padding:56px 24px;text-align:center;color:var(--ink-muted);max-width:420px;margin:0 auto;">
+        <p style="font-family:var(--font-serif);font-size:26px;color:var(--ink);margin:0 0 10px;">Ready for Contract X-Ray</p>
+        <p style="margin:0 0 18px;font-size:13.5px;line-height:1.6;">Review the contract on the left, then click <strong>Run X-Ray</strong> to detect predatory traps, simulate hidden dollar costs at 60fps, and generate fair redlines.</p>
+        <button type="button" class="primary-btn" id="emptyRunXrayBtn">Run X-Ray Now</button>
       </div>
     `;
+    document.getElementById('emptyRunXrayBtn')?.addEventListener('click', () => {
+      stopTour(true);
+      runAudit();
+    });
     return;
   }
 
@@ -1163,13 +1142,11 @@ presetStrip.addEventListener('click', (e) => {
   state.audit = null;
   state.acceptedIds.clear();
   state.selectedClauseId = null;
+  if (scanResultBanner) scanResultBanner.hidden = true;
   renderPresetStrip();
   renderScorecard();
   renderDocumentPane();
   renderRightPane();
-  if (state.selectedId !== 'custom') {
-    runAudit();
-  }
 });
 
 rightTabs.addEventListener('click', (e) => {
@@ -1833,7 +1810,7 @@ async function init() {
 
   if (params.get('tour') === '1') {
     await runAutopilotTour();
-  } else if (state.selectedId !== 'custom') {
+  } else if (params.get('tab') || params.get('accept') === '3') {
     await runAudit(null, { silent: true });
     const tab = params.get('tab');
     if (tab && ['traps', 'simulator', 'sparring', 'negotiate'].includes(tab)) setTab(tab);
