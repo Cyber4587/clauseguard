@@ -11,6 +11,7 @@ import {
 import { auditContract } from '../engine/analyzer.js';
 import { validatePublicTermsUrl } from '../api/fetch-terms.js';
 import { pcmToWav } from '../api/speak.js';
+import { resolveJurisdictionFromGeo } from '../api/geo.js';
 
 test('splitIntoClauses extracts numbered clauses cleanly for all 6 contracts', () => {
   for (const c of CONTRACTS) {
@@ -109,4 +110,13 @@ test('Despina TTS pcmToWav wraps 24kHz 16-bit mono PCM in a valid RIFF/WAVE head
   assert.equal(wav.subarray(8, 12).toString('ascii'), 'WAVE');
   assert.equal(wav.readUInt32LE(24), 24000);
   assert.equal(wav.readUInt32LE(40), 4800);
+});
+
+test('Geo auto-detector maps country & US state headers to applicable legal policy', () => {
+  assert.equal(resolveJurisdictionFromGeo('NG').jurisdiction, 'ng-lagos');
+  assert.equal(resolveJurisdictionFromGeo('GB').jurisdiction, 'uk');
+  assert.equal(resolveJurisdictionFromGeo('US', 'NY').jurisdiction, 'us-ny');
+  assert.equal(resolveJurisdictionFromGeo('DE').jurisdiction, 'eu');
+  assert.equal(resolveJurisdictionFromGeo('JP').jurisdiction, 'custom');
+  assert.equal(resolveJurisdictionFromGeo('').detected, false);
 });

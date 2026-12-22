@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles/tokens.css?v=20261222e" />
-  <link rel="stylesheet" href="/styles/app.css?v=20261222e" />
+  <link rel="stylesheet" href="/styles/tokens.css?v=20261222f" />
+  <link rel="stylesheet" href="/styles/app.css?v=20261222f" />
 </head>
 <body>
   <header class="topbar">
@@ -133,6 +133,12 @@
         </div>
       </div>
     </section>
+
+    <!-- Auto-Detected Country & Laid-Down Legal Policy Strip -->
+    <div class="policy-strip" id="policyStrip" aria-live="polite">
+      <span class="policy-badge" id="policyBadge">AUTO-DETECTED</span>
+      <span class="policy-text" id="policyText">Detecting your country &amp; applicable consumer protection policy...</span>
+    </div>
 
     <!-- Live 60fps Financial Exposure & Fairness Scorecard -->
     <section class="score-strip" aria-label="Live Fairness and Financial Exposure Scorecard">
@@ -278,6 +284,6 @@
     </div>
   </div>
 
-  <script type="module" src="/web/client.js?v=20261222d"></script>
+  <script type="module" src="/web/client.js?v=20261222f"></script>
 </body>
 </html>

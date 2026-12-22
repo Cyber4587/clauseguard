@@ -1359,6 +1359,112 @@ scanTermsBtn?.addEventListener('click', async () => {
   }
 });
 
+// --- Auto-Detect Country & Laid-Down Legal Policy ---
+const POLICY_DETAILS = {
+  global: { country: 'Global Standard', policy: 'International Consumer & Commercial Fair-Contract Benchmarks (FTC, EU 93/13, Fair-Use Norms)' },
+  'us-ca': { country: 'USA — California', policy: 'CA Civil Code §1950.5 (Deposits), Bus. & Prof. §17602 (Auto-Renewal), Labor Code §2870 (IP Limits)' },
+  'us-ny': { country: 'USA — New York', policy: 'NY GOL §5-903 (Auto-Renewal), Freelance Isn’t Free Act, Real Property Law §235-b (Habitability)' },
+  'us-tx': { country: 'USA — Texas', policy: 'Texas Property Code Ch. 92 (Deposits & Repairs), Deceptive Trade Practices Act (DTPA)' },
+  uk: { country: 'United Kingdom', policy: 'Consumer Rights Act 2015, Tenant Fees Act 2019 (Fee Ban), UK GDPR Consent Rules' },
+  eu: { country: 'European Union', policy: 'EU Unfair Contract Terms Directive 93/13/EEC, GDPR Art. 7 (Explicit Data Consent)' },
+  'ng-lagos': { country: 'Nigeria', policy: 'Lagos Tenancy Law 2011, FCCPC Act 2018 (Unfair Terms & Hidden Fees), NDPA 2023 (Data Rights)' },
+  ca: { country: 'Canada', policy: 'Provincial Residential Tenancies Acts, Competition Act (Drip Pricing), PIPEDA' },
+  in: { country: 'India', policy: 'Indian Contract Act 1872 (§27 Restraint of Trade, §74 Penalty Caps), Consumer Protection Act 2019' },
+  au: { country: 'Australia', policy: 'Australian Consumer Law (ACL) Unfair Contract Terms Regime & Residential Tenancies Acts' },
+  za: { country: 'South Africa', policy: 'Consumer Protection Act 68 of 2008 (Plain Language & Cancellation), Rental Housing Act' },
+  ke: { country: 'Kenya', policy: 'Consumer Protection Act 2012 (Unfair Practices), Data Protection Act 2019' },
+  gh: { country: 'Ghana', policy: 'Contracts Act 1960, Rent Act 1963, Data Protection Act 2012' },
+  ae: { country: 'United Arab Emirates', policy: 'UAE Civil Transactions Law, Federal Consumer Protection Law (Law No. 15 of 2020)' },
+  sg: { country: 'Singapore', policy: 'Unfair Contract Terms Act (UCTA), Consumer Protection (Fair Trading) Act' }
+};
+
+const TZ_TO_JURISDICTION = [
+  [/^Africa\/Lagos/i, 'ng-lagos', 'Nigeria'],
+  [/^Europe\/London/i, 'uk', 'United Kingdom'],
+  [/^America\/Los_Angeles/i, 'us-ca', 'USA — California'],
+  [/^America\/New_York/i, 'us-ny', 'USA — New York'],
+  [/^America\/Chicago/i, 'us-tx', 'USA — Texas'],
+  [/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax)/i, 'ca', 'Canada'],
+  [/^Asia\/(Kolkata|Calcutta)/i, 'in', 'India'],
+  [/^Australia\//i, 'au', 'Australia'],
+  [/^Africa\/Johannesburg/i, 'za', 'South Africa'],
+  [/^Africa\/Nairobi/i, 'ke', 'Kenya'],
+  [/^Africa\/Accra/i, 'gh', 'Ghana'],
+  [/^Asia\/Dubai/i, 'ae', 'UAE'],
+  [/^Asia\/Singapore/i, 'sg', 'Singapore'],
+  [/^Europe\//i, 'eu', 'European Union']
+];
+
+function renderPolicyStrip(sourceLabel = 'ACTIVE POLICY') {
+  const badgeEl = document.getElementById('policyBadge');
+  const textEl = document.getElementById('policyText');
+  if (!textEl) return;
+  if (badgeEl) badgeEl.textContent = sourceLabel;
+  if (state.jurisdiction === 'custom' && state.customJurisdiction) {
+    textEl.innerHTML = `<strong>${escapeHtml(state.customJurisdiction)}</strong> — Applied to all clause risk checks &amp; statutory citations`;
+    return;
+  }
+  const info = POLICY_DETAILS[state.jurisdiction] || POLICY_DETAILS.global;
+  textEl.innerHTML = `<strong>${escapeHtml(info.country)}:</strong> ${escapeHtml(info.policy)}`;
+}
+
+function detectJurisdictionFromBrowser() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    for (const [re, id, name] of TZ_TO_JURISDICTION) {
+      if (re.test(tz)) return { jurisdiction: id, countryName: name };
+    }
+    const lang = (navigator.language || '').toUpperCase();
+    if (lang.endsWith('-NG')) return { jurisdiction: 'ng-lagos', countryName: 'Nigeria' };
+    if (lang.endsWith('-GB')) return { jurisdiction: 'uk', countryName: 'United Kingdom' };
+    if (lang.endsWith('-CA')) return { jurisdiction: 'ca', countryName: 'Canada' };
+    if (lang.endsWith('-IN')) return { jurisdiction: 'in', countryName: 'India' };
+    if (lang.endsWith('-AU')) return { jurisdiction: 'au', countryName: 'Australia' };
+    if (lang.endsWith('-ZA')) return { jurisdiction: 'za', countryName: 'South Africa' };
+    if (lang.endsWith('-KE')) return { jurisdiction: 'ke', countryName: 'Kenya' };
+    if (lang.endsWith('-GH')) return { jurisdiction: 'gh', countryName: 'Ghana' };
+    if (lang.endsWith('-AE')) return { jurisdiction: 'ae', countryName: 'UAE' };
+    if (lang.endsWith('-SG')) return { jurisdiction: 'sg', countryName: 'Singapore' };
+    if (lang.endsWith('-US')) return { jurisdiction: 'us-ca', countryName: 'United States' };
+  } catch {}
+  return { jurisdiction: 'global', countryName: 'Global Standard' };
+}
+
+function applyDetectedJurisdiction(det, sourceLabel) {
+  if (!det || !det.jurisdiction) return;
+  state.jurisdiction = det.jurisdiction;
+  if (jurisdictionSelect) jurisdictionSelect.value = det.jurisdiction;
+  if (det.jurisdiction === 'custom' && det.customJurisdiction) {
+    state.customJurisdiction = det.customJurisdiction;
+    if (customLawInput) {
+      customLawInput.value = det.customJurisdiction;
+      customLawInput.hidden = false;
+    }
+  } else if (customLawInput) {
+    customLawInput.hidden = true;
+  }
+  renderPolicyStrip(sourceLabel);
+}
+
+async function autoDetectJurisdiction() {
+  // 1. Instant 0ms browser timezone/locale detection
+  const browserDet = detectJurisdictionFromBrowser();
+  applyDetectedJurisdiction(
+    browserDet,
+    browserDet.jurisdiction === 'global' ? 'ACTIVE POLICY' : 'AUTO-DETECTED'
+  );
+  // 2. Refine with Vercel Edge IP country header (/api/geo) when available
+  try {
+    const r = await fetch('/api/geo');
+    if (r.ok) {
+      const data = await r.json();
+      if (data?.ok && data.detected && data.jurisdiction) {
+        applyDetectedJurisdiction(data, `AUTO-DETECTED · ${data.countryCode || 'IP'}`);
+      }
+    }
+  } catch {}
+}
+
 // --- Jurisdiction Lens Switcher (15 Presets + Custom Country/Law) ---
 jurisdictionSelect?.addEventListener('change', () => {
   state.jurisdiction = jurisdictionSelect.value;
@@ -1368,9 +1474,11 @@ jurisdictionSelect?.addEventListener('change', () => {
     if (isCustom) {
       customLawInput.focus();
       showToast('Type any country, state, or statute and press Enter');
+      renderPolicyStrip('CUSTOM POLICY');
       return;
     }
   }
+  renderPolicyStrip('ACTIVE POLICY');
   if (state.audit) {
     showToast(`Re-auditing under ${jurisdictionSelect.options[jurisdictionSelect.selectedIndex].text}...`);
     runAudit();
@@ -1379,11 +1487,13 @@ jurisdictionSelect?.addEventListener('change', () => {
 
 customLawInput?.addEventListener('input', () => {
   state.customJurisdiction = customLawInput.value.trim();
+  renderPolicyStrip('CUSTOM POLICY');
 });
 customLawInput?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && customLawInput.value.trim()) {
     e.preventDefault();
     state.customJurisdiction = customLawInput.value.trim();
+    renderPolicyStrip('CUSTOM POLICY');
     showToast(`Re-auditing under custom law: ${state.customJurisdiction}...`);
     runAudit();
   }
@@ -1835,6 +1945,7 @@ async function init() {
   renderScorecard();
   renderDocumentPane();
   renderRightPane();
+  await autoDetectJurisdiction();
   preloadDespinaClips();
   await loadEvalResults();
 
