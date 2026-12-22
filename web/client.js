@@ -1083,6 +1083,7 @@ async function runAutopilotTour() {
   narratorText.textContent = 'Scanning the Student Apartment Lease with 12 statutory rules + live Gemini AI...';
   state.selectedId = 'student-lease';
   renderPresetStrip();
+  syncPolicyForSelectedContract();
   setTab('traps');
 
   await runAudit({ contractId: 'student-lease' });
@@ -1719,18 +1720,16 @@ speakBtn?.addEventListener('click', async () => {
     .slice(0, 1)
     .join(' ')
     .trim();
-  const dollarsFormatted = Number(exp.currentExposureUsd || 0).toLocaleString('en-US');
-  const speechText =
-    exp.currentExposureUsd > 0
-      ? `Here's your ClauseGuard verdict for ${state.audit.title}. ... Right now, the fairness score is ${exp.fairnessScore} out of 100. We found ${exp.totalFindings} hidden traps, totaling ${dollarsFormatted} dollars at risk. ... ${verdictShort}`.slice(0, 320)
-      : `Proposed changes selected for ${state.audit.title}. ... Remember these changes are not yet agreed until both parties sign the addendum.`;
+  const cur = getActiveCurrency();
+  const amountSpoken = `${Number(exp.currentExposureUsd || 0).toLocaleString('en-US')} ${cur.code}`;
+  const speechText = exp.needsManualReview
+    ? `ClauseGuard checked ${state.audit.title}. ... No automated rules matched, which does not mean it is risk-free. Manual review is still needed before signing.`
+    : exp.currentExposureUsd > 0
+    ? `Here's your ClauseGuard summary for ${state.audit.title}. ... Fairness score is ${exp.fairnessScore} out of 100. We flagged ${exp.totalFindings} potential traps, with an estimated exposure of ${amountSpoken}. ... ${verdictShort}`.slice(0, 340)
+    : `Proposed changes selected for ${state.audit.title}. ... Remember these changes are not yet agreed until both parties sign the addendum.`;
 
-  const prebakedKey =
-    exp.currentExposureUsd === 0
-      ? 'all-fixed'
-      : state.acceptedIds.size === 0 && PREBAKED_DESPINA.has(state.selectedId)
-      ? state.selectedId
-      : null;
+  // Always use live Despina TTS so currency, country, and honest wording match the screen
+  const prebakedKey = null;
 
   speaking = true;
 
@@ -1814,6 +1813,10 @@ speakBtn?.addEventListener('click', async () => {
 });
 
 inspectorBtn.addEventListener('click', () => {
+  if (toolsPopover) {
+    toolsPopover.hidden = true;
+    toolsMenuBtn?.setAttribute('aria-expanded', 'false');
+  }
   renderInspector();
   inspectorDrawer.classList.add('open');
   inspectorDrawer.setAttribute('aria-hidden', 'false');

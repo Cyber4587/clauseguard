@@ -81,7 +81,7 @@ export const CONTRACTS = [
 
 3. UNILATERAL PRICE INCREASES. Company reserves the sole right to increase membership fees by up to 40% at any time without prior notice or right to cancel during the active term.
 
-4. MANDATORY ARBITRATION AND CLASS WAIVER. Member waives the right to a jury trial and agrees to resolve all disputes solely through binding individual arbitration in Delaware, waiving all rights to participate in any class action.
+4. MANDATORY ARBITRATION AND CLASS WAIVER. Member waives the right to a jury trial and agrees to resolve all disputes solely through binding individual arbitration outside Member's home jurisdiction, waiving all rights to participate in any class action.
 
 5. PERPETUAL DATA AND LIKENESS LICENSE. Member grants Company a perpetual, irrevocable, royalty-free worldwide license to sell, sublicense, and monetize all personal telemetry, biometric workout logs, and uploaded photos to third-party advertisers.`,
     groundTruth: {
