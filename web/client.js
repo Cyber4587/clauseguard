@@ -327,11 +327,21 @@ function renderDocumentPane() {
         state.custom.baseValueUsd = Number(document.getElementById('cBase').value || 1000);
         state.custom.text = document.getElementById('cText').value;
         docTitle.textContent = state.custom.title;
-        const det = detectJurisdictionFromContractText(state.custom.text, state.custom.counterparty, 'custom');
+        const det = detectJurisdictionFromContractText(state.custom.text, state.custom.counterparty);
         if (det) {
           state.jurisdiction = det.jurisdiction;
           if (jurisdictionSelect) jurisdictionSelect.value = det.jurisdiction;
+          if (det.jurisdiction === 'custom' && det.customJurisdiction) {
+            state.customJurisdiction = det.customJurisdiction;
+            if (customLawInput) {
+              customLawInput.value = det.customJurisdiction;
+              customLawInput.hidden = false;
+            }
+          } else if (customLawInput) {
+            customLawInput.hidden = true;
+          }
           renderPolicyStrip(det.sourceLabel);
+          renderScorecard();
         }
       });
     });
@@ -1283,6 +1293,7 @@ async function handleUploadedFile(file) {
       state.selectedId = 'custom';
       state.custom = { title: name.replace(/\.(txt|md)$/i, ''), counterparty: 'Uploaded Document', baseValueUsd: 1500, text };
       renderPresetStrip();
+      syncPolicyForSelectedContract();
       showToast(`Loaded "${name}" — running X-Ray Audit...`);
       await runAudit({ title: state.custom.title, customText: text, baseValueUsd: 1500 });
       return;
@@ -1382,6 +1393,7 @@ scanTermsBtn?.addEventListener('click', async () => {
     state.selectedId = 'custom';
     state.custom = { title: data.title, counterparty: data.counterparty, baseValueUsd: 1200, text: data.extractedText };
     renderPresetStrip();
+    syncPolicyForSelectedContract();
     hideScanHud();
     await runAudit({ title: data.title, counterparty: data.counterparty, customText: data.extractedText, baseValueUsd: 1200 });
   } catch (err) {
@@ -1491,59 +1503,87 @@ let userLocalGeo = { jurisdiction: 'global', countryName: 'Global Standard', sou
 function detectJurisdictionFromContractText(text = '', counterparty = '') {
   const hay = `${text} ${counterparty}`;
   if (/\b(nigeria|lagos|abuja|fccpc|ndpa|naira)\b|₦|\bngn\b/i.test(hay)) {
-    return { jurisdiction: 'ng-lagos', sourceLabel: 'DETECTED FROM CONTRACT · NG' };
+    return { jurisdiction: 'ng-lagos', sourceLabel: 'AUTO-DETECTED · NIGERIA (₦)' };
   }
   if (/\b(united kingdom|england|wales|scotland|london|uk gdpr|tenant fees act|gbp)\b|£/i.test(hay)) {
-    return { jurisdiction: 'uk', sourceLabel: 'DETECTED FROM CONTRACT · UK' };
+    return { jurisdiction: 'uk', sourceLabel: 'AUTO-DETECTED · UK (£)' };
   }
   if (/\b(california|san francisco|los angeles|ccpa|ca civil code)\b/i.test(hay)) {
-    return { jurisdiction: 'us-ca', sourceLabel: 'DETECTED FROM CONTRACT · US-CA' };
+    return { jurisdiction: 'us-ca', sourceLabel: 'AUTO-DETECTED · US-CA ($)' };
   }
   if (/\b(new york|manhattan|brooklyn|ny gol)\b/i.test(hay)) {
-    return { jurisdiction: 'us-ny', sourceLabel: 'DETECTED FROM CONTRACT · US-NY' };
+    return { jurisdiction: 'us-ny', sourceLabel: 'AUTO-DETECTED · US-NY ($)' };
   }
   if (/\b(texas|austin|dallas|houston)\b/i.test(hay)) {
-    return { jurisdiction: 'us-tx', sourceLabel: 'DETECTED FROM CONTRACT · US-TX' };
+    return { jurisdiction: 'us-tx', sourceLabel: 'AUTO-DETECTED · US-TX ($)' };
   }
-  if (/\b(european union|gdpr|berlin|paris|amsterdam|madrid|dublin|eur)\b|€/i.test(hay)) {
-    return { jurisdiction: 'eu', sourceLabel: 'DETECTED FROM CONTRACT · EU' };
+  if (/\b(european union|gdpr|berlin|germany|paris|france|amsterdam|netherlands|madrid|spain|italy|dublin|ireland|eur)\b|€/i.test(hay)) {
+    return { jurisdiction: 'eu', sourceLabel: 'AUTO-DETECTED · EU (€)' };
   }
-  if (/\b(canada|ontario|toronto|vancouver|pipeda|cad)\b/i.test(hay)) {
-    return { jurisdiction: 'ca', sourceLabel: 'DETECTED FROM CONTRACT · CA' };
+  if (/\b(canada|ontario|toronto|vancouver|pipeda|cad)\b|CA\$/i.test(hay)) {
+    return { jurisdiction: 'ca', sourceLabel: 'AUTO-DETECTED · CANADA (CA$)' };
   }
   if (/\b(india|mumbai|bengaluru|delhi|inr|rupees)\b|₹/i.test(hay)) {
-    return { jurisdiction: 'in', sourceLabel: 'DETECTED FROM CONTRACT · IN' };
+    return { jurisdiction: 'in', sourceLabel: 'AUTO-DETECTED · INDIA (₹)' };
   }
-  if (/\b(australia|sydney|melbourne|aud)\b/i.test(hay)) {
-    return { jurisdiction: 'au', sourceLabel: 'DETECTED FROM CONTRACT · AU' };
+  if (/\b(australia|sydney|melbourne|aud)\b|A\$/i.test(hay)) {
+    return { jurisdiction: 'au', sourceLabel: 'AUTO-DETECTED · AUSTRALIA (A$)' };
   }
   if (/\b(south africa|johannesburg|cape town|zar)\b/i.test(hay)) {
-    return { jurisdiction: 'za', sourceLabel: 'DETECTED FROM CONTRACT · ZA' };
+    return { jurisdiction: 'za', sourceLabel: 'AUTO-DETECTED · SOUTH AFRICA (R)' };
   }
-  if (/\b(kenya|nairobi|kes)\b/i.test(hay)) {
-    return { jurisdiction: 'ke', sourceLabel: 'DETECTED FROM CONTRACT · KE' };
+  if (/\b(kenya|nairobi|kes)\b|\bKSh\b/i.test(hay)) {
+    return { jurisdiction: 'ke', sourceLabel: 'AUTO-DETECTED · KENYA (KSh)' };
   }
-  if (/\b(ghana|accra|ghs)\b/i.test(hay)) {
-    return { jurisdiction: 'gh', sourceLabel: 'DETECTED FROM CONTRACT · GH' };
+  if (/\b(ghana|accra|ghs)\b|₵/i.test(hay)) {
+    return { jurisdiction: 'gh', sourceLabel: 'AUTO-DETECTED · GHANA (₵)' };
   }
   if (/\b(united arab emirates|dubai|abu dhabi|aed)\b/i.test(hay)) {
-    return { jurisdiction: 'ae', sourceLabel: 'DETECTED FROM CONTRACT · AE' };
+    return { jurisdiction: 'ae', sourceLabel: 'AUTO-DETECTED · UAE (AED)' };
   }
-  if (/\b(singapore|sgd)\b/i.test(hay)) {
-    return { jurisdiction: 'sg', sourceLabel: 'DETECTED FROM CONTRACT · SG' };
+  if (/\b(singapore|sgd)\b|S\$/i.test(hay)) {
+    return { jurisdiction: 'sg', sourceLabel: 'AUTO-DETECTED · SINGAPORE (S$)' };
+  }
+  if (/\b(japan|tokyo|jpy|yen)\b|¥/i.test(hay)) {
+    return { jurisdiction: 'custom', customJurisdiction: 'Japan Consumer & Civil Law', sourceLabel: 'AUTO-DETECTED · JAPAN (¥)' };
+  }
+  if (/\b(brazil|sao paulo|brl)\b|R\$/i.test(hay)) {
+    return { jurisdiction: 'custom', customJurisdiction: 'Brazil Consumer Defense Code', sourceLabel: 'AUTO-DETECTED · BRAZIL (R$)' };
+  }
+  if (/\b(philippines|manila|php)\b|₱/i.test(hay)) {
+    return { jurisdiction: 'custom', customJurisdiction: 'Philippines Consumer Act', sourceLabel: 'AUTO-DETECTED · PHILIPPINES (₱)' };
+  }
+  if (/\b(switzerland|zurich|chf)\b/i.test(hay)) {
+    return { jurisdiction: 'custom', customJurisdiction: 'Switzerland Code of Obligations', sourceLabel: 'AUTO-DETECTED · SWITZERLAND (CHF)' };
+  }
+  if (/\b(delaware|united states|u\.s\.a\.|llc|inc\.|corp\.|usd)\b|\$/i.test(hay)) {
+    return { jurisdiction: 'global', sourceLabel: 'AUTO-DETECTED · USD ($) — PICK STATE/COUNTRY FOR LOCAL STATUTES' };
   }
   return null;
 }
 
 function syncPolicyForSelectedContract() {
-  // Never default to California — keep user's explicit selection or ask them to pick
-  renderPolicyStrip(state.jurisdiction ? 'ACTIVE POLICY' : 'PICK COUNTRY');
+  const isCustom = state.selectedId === 'custom';
+  const preset = isCustom ? null : getContractById(state.selectedId);
+  const text = isCustom ? state.custom.text : preset?.text || '';
+  const counterparty = isCustom ? state.custom.counterparty : preset?.counterparty || '';
+  const detected = detectJurisdictionFromContractText(text, counterparty);
+  if (detected) {
+    applyDetectedJurisdiction(detected, detected.sourceLabel);
+    renderScorecard();
+    return;
+  }
+  if (!state.jurisdiction) {
+    applyDetectedJurisdiction({ jurisdiction: 'global' }, 'AUTO-DETECTED · GLOBAL ($)');
+    renderScorecard();
+  } else {
+    renderPolicyStrip('ACTIVE POLICY');
+  }
 }
 
 async function autoDetectJurisdiction() {
-  // Ask the user to pick their country explicitly instead of silently defaulting to California
-  if (jurisdictionSelect) jurisdictionSelect.value = state.jurisdiction;
-  renderPolicyStrip('PICK COUNTRY');
+  // Auto-detect country, policy, and currency from the active document (never defaulting to California)
+  syncPolicyForSelectedContract();
 }
 
 // --- Jurisdiction Lens Switcher (15 Presets + Custom Country/Law) ---
@@ -1997,6 +2037,7 @@ window.addEventListener('paste', async (e) => {
       text: pastedText.slice(0, 14000)
     };
     renderPresetStrip();
+    syncPolicyForSelectedContract();
     await runAudit({
       title: state.custom.title,
       counterparty: state.custom.counterparty,
