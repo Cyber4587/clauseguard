@@ -67,11 +67,11 @@ function buildFallbackNegotiation(title, counterparty, findings, exposure) {
   return {
     plainEnglishVerdict:
       findings.length > 0
-        ? `Do not sign as-is. ClauseGuard detected ${findings.length} predatory or high-risk clause(s) creating ~$${exposure.rawExposureUsd.toLocaleString()} in hidden financial exposure.`
-        : 'No major predatory clauses detected in this document.',
+        ? `Do not sign as-is. ClauseGuard detected ${findings.length} predatory or high-risk clause(s) creating ~$${exposure.rawExposureUsd.toLocaleString()} in estimated exposure.`
+        : 'No automated rule matched this text. Zero matches does not mean the contract is risk-free — manual review by a qualified person is still needed before signing.',
     topWarning: findings[0]
       ? `Highest risk in ${findings[0].clauseId}: ${findings[0].title} — ${findings[0].whyRisky}`
-      : 'Baseline terms appear balanced.',
+      : 'Manual review needed: automated rules only check a limited set of known patterns.',
     negotiationEmailSubject: `Proposed Standard Redlines — ${title}`,
     negotiationEmailBody: `Hi ${counterparty || 'Team'},\n\nThank you for sending over ${title}. I'm excited to move forward once we align a few non-standard clauses with standard market terms:\n\n${bullets}\n\nI've attached the clean redlined wording for each clause. Once updated, I'm ready to sign immediately.\n\nBest regards,\n[Your Name]`,
     pushbackCounters: [

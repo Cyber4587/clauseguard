@@ -232,10 +232,17 @@ function renderScorecard() {
   const critCount = remainingFindings.filter((f) => f.severity === 'CRITICAL').length;
   const highCount = remainingFindings.filter((f) => f.severity === 'HIGH').length;
 
-  kFairness.textContent = `${exp.fairnessScore}/100`;
-  kFairness.className = `score-big ${exp.fairnessScore >= 85 ? 'good' : exp.fairnessScore >= 60 ? 'warn' : 'danger'}`;
-  kGrade.textContent = exp.riskGrade;
-  kGrade.className = `grade-pill ${exp.riskGrade.toLowerCase().replace(/\s+/g, '-')}`;
+  if (exp.needsManualReview) {
+    kFairness.textContent = 'Review';
+    kFairness.className = 'score-big warn';
+    kGrade.textContent = 'MANUAL REVIEW NEEDED';
+    kGrade.className = 'grade-pill caution';
+  } else {
+    kFairness.textContent = `${exp.fairnessScore}/100`;
+    kFairness.className = `score-big ${exp.fairnessScore >= 85 ? 'good' : exp.fairnessScore >= 60 ? 'warn' : 'danger'}`;
+    kGrade.textContent = exp.riskGrade;
+    kGrade.className = `grade-pill ${exp.riskGrade.toLowerCase().replace(/\s+/g, '-')}`;
+  }
 
   kExposure.textContent = fmtUsd(exp.currentExposureUsd);
   kExposure.className = `score-big ${exp.currentExposureUsd === 0 ? 'good' : 'danger'}`;
@@ -244,13 +251,18 @@ function renderScorecard() {
   kSaved.textContent = `+${fmtUsd(exp.savedUsd)}`;
   kRedlineCount.textContent = `${exp.acceptedCount} / ${exp.totalFindings} redlines accepted`;
 
-  kTraps.textContent = remainingCount === 0 ? '0 Traps' : `${remainingCount} Trap${remainingCount === 1 ? '' : 's'}`;
-  kTraps.className = `score-big ${remainingCount === 0 ? 'good' : 'danger'}`;
-  kModeSub.textContent =
-    remainingCount === 0
-      ? 'All traps neutralized'
-      : [critCount ? `${critCount} Critical` : '', highCount ? `${highCount} High` : ''].filter(Boolean).join(' · ') ||
-        `${state.audit.citationAudit.groundingPct}% cited`;
+  kTraps.textContent = exp.needsManualReview
+    ? '0 Matched'
+    : remainingCount === 0
+    ? '0 Left'
+    : `${remainingCount} Trap${remainingCount === 1 ? '' : 's'}`;
+  kTraps.className = `score-big ${exp.needsManualReview ? 'warn' : remainingCount === 0 ? 'good' : 'danger'}`;
+  kModeSub.textContent = exp.needsManualReview
+    ? 'Manual review still needed'
+    : remainingCount === 0
+    ? 'Proposed edits — not yet agreed'
+    : [critCount ? `${critCount} Critical` : '', highCount ? `${highCount} High` : ''].filter(Boolean).join(' · ') ||
+      `${state.audit.citationAudit.groundingPct}% cited`;
 
   if (trapTabBadge) {
     trapTabBadge.hidden = false;
@@ -565,14 +577,18 @@ function renderRightPane() {
     const highCount = remaining.filter((f) => f.severity === 'HIGH').length;
     const breakdown = [critCount ? `${critCount} Critical` : '', highCount ? `${highCount} High` : ''].filter(Boolean).join(' · ');
     rightBody.innerHTML = `
-      <div class="verdict-card ${remCount === 0 ? 'fair' : ''}">
+      <div class="verdict-card ${!exp.needsManualReview && remCount === 0 ? 'fair' : ''}">
         <div class="verdict-head-row">
           <h3>${
-            remCount === 0
-              ? 'All Traps Neutralized — Safe to Sign'
-              : `You're Falling Into ${remCount} Hidden Trap${remCount === 1 ? '' : 's'} (${fmtUsd(exp.currentExposureUsd)} at Risk)`
+            exp.needsManualReview
+              ? 'No Automated Rules Matched — Manual Review Needed'
+              : remCount === 0
+              ? 'Proposed changes: not yet agreed'
+              : `You're Falling Into ${remCount} Hidden Trap${remCount === 1 ? '' : 's'} (Est. ${fmtUsd(exp.currentExposureUsd)})`
           }</h3>
-          <span class="sev-tag ${remCount === 0 ? 'FIXED' : 'CRITICAL'}">${remCount === 0 ? '0 TRAPS LEFT' : breakdown || `${remCount} ACTIVE`}</span>
+          <span class="sev-tag ${exp.needsManualReview ? 'HIGH' : remCount === 0 ? 'FIXED' : 'CRITICAL'}">${
+            exp.needsManualReview ? 'MANUAL REVIEW' : remCount === 0 ? 'NOT YET AGREED' : breakdown || `${remCount} ACTIVE`
+          }</span>
         </div>
         <p>${escapeHtml(state.audit.plainEnglishVerdict)}</p>
       </div>

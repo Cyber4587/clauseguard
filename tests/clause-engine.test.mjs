@@ -134,3 +134,19 @@ test('1. Negated sentences are not flagged as traps', () => {
   const res = detectDeterministicTraps(negatedContract, 1500);
   assert.equal(res.findings.length, 0, `Expected 0 findings on negated clauses, got: ${res.findings.map((f) => f.ruleId).join(', ')}`);
 });
+
+test('2. Zero matched rules never returns 100/100 or FAIR/safe — requires manual review', async () => {
+  const exp = computeFinancialExposure([], { missedCancelWindow: true, lateDays: 5, earlyExitMonths: 1 }, []);
+  assert.notEqual(exp.fairnessScore, 100);
+  assert.equal(exp.fairnessScore, null);
+  assert.equal(exp.needsManualReview, true);
+  assert.match(exp.riskGrade, /MANUAL REVIEW/i);
+
+  const res = await auditContract({
+    customText: '1. PARTIES. Alice agrees to paint a fence for Bob on Tuesday for $200.',
+    demoMode: true
+  });
+  assert.equal(res.exposure.fairnessScore, null);
+  assert.match(res.plainEnglishVerdict, /manual.*review/i);
+  assert.doesNotMatch(res.plainEnglishVerdict, /\bsafe\b/i);
+});

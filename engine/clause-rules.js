@@ -381,9 +381,17 @@ export function computeFinancialExposure(
   });
 
   const savedUsd = Math.max(0, rawExposureUsd - currentExposureUsd);
-  const fairnessScore = Math.max(12, Math.min(100, 100 - penaltyPoints));
-  const riskGrade =
-    fairnessScore >= 85 ? 'FAIR' : fairnessScore >= 65 ? 'CAUTION' : fairnessScore >= 40 ? 'HIGH RISK' : 'PREDATORY';
+  const needsManualReview = findings.length === 0;
+  const fairnessScore = needsManualReview ? null : Math.max(12, Math.min(100, 100 - penaltyPoints));
+  const riskGrade = needsManualReview
+    ? 'MANUAL REVIEW NEEDED'
+    : fairnessScore >= 85
+    ? 'FAIR'
+    : fairnessScore >= 65
+    ? 'CAUTION'
+    : fairnessScore >= 40
+    ? 'HIGH RISK'
+    : 'PREDATORY';
 
   return {
     rawExposureUsd,
@@ -391,6 +399,7 @@ export function computeFinancialExposure(
     savedUsd,
     fairnessScore,
     riskGrade,
+    needsManualReview,
     acceptedCount: acceptedSet.size,
     totalFindings: findings.length,
     itemized
