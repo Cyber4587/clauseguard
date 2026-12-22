@@ -244,39 +244,61 @@ ${numberedClauses}`,
     });
   }
 
-  // Replace default US/CA statute citations with the active country's actual laid-down law
-  const COUNTRY_STATUTE_MAP = {
-    'ng-lagos': {
-      'Auto-Renewal': 'FCCPC Act 2018 §127 (Unfair Renewal Terms) · Lagos Tenancy Law 2011',
-      'Hidden Fees': 'Lagos Tenancy Law 2011 §10 · FCCPC Act 2018 (Prohibited Hidden Charges)',
-      'Late Penalties': 'Lagos Tenancy Law 2011 · Nigerian Contract Law (Unenforceable Penalty Clauses)',
-      'Privacy & Access': 'Lagos Tenancy Law 2011 §6 (Quiet Enjoyment & 24h Notice)',
-      'Habitability': 'Lagos Tenancy Law 2011 §7–8 (Landlord Structural Repair Duty)',
-      'Data Privacy': 'Nigeria Data Protection Act (NDPA) 2023 §25 (Lawful Consent)'
+  // Map each rule to a verified per-country citation, or explicitly label it "unverified"
+  const VERIFIED_CITATIONS = {
+    'us-ca': {
+      AUTO_RENEWAL_LOCKIN: 'CA Bus. & Prof. Code §17602 (California Automatic Renewal Law)',
+      NON_REFUNDABLE_DEPOSIT_FEE: 'CA Civil Code §1950.5 (Security Deposits — refundable less lawful itemized deductions)',
+      CA_EXCESSIVE_DEPOSIT: 'CA Civil Code §1950.5(c) (AB 12: 1-month rent cap; 2-month exception for small landlords owning <= 2 properties / <= 4 units)',
+      EXCESSIVE_LATE_FEE: 'CA Civil Code §1671(d) (Liquidated Damages in Residential Leases)',
+      NO_NOTICE_ENTRY: 'CA Civil Code §1954 (24-Hour Advance Written Notice of Entry)',
+      HABITABILITY_WAIVER: 'CA Civil Code §1941 & §1942.1 (Non-Waivable Implied Warranty of Habitability)',
+      OVERBROAD_IP_ASSIGNMENT: 'CA Labor Code §2870 (Employee Invention Carve-Out)',
+      BROAD_NON_COMPETE: 'CA Bus. & Prof. Code §16600 (Void Non-Compete Covenants)',
+      PERPETUAL_DATA_RESALE: 'CA Civil Code §1798.120 (CCPA Right to Opt Out of Sale)'
+    },
+    'us-ny': {
+      AUTO_RENEWAL_LOCKIN: 'NY General Obligations Law §5-903 / §5-905 (Automatic Renewal Notice)',
+      NON_REFUNDABLE_DEPOSIT_FEE: 'NY General Obligations Law §7-108 (Security Deposit Limits & Return)',
+      EXCESSIVE_LATE_FEE: 'NY Real Property Law §238-a (Late Fee Cap: lesser of $50 or 5% after 5-day grace)',
+      HABITABILITY_WAIVER: 'NY Real Property Law §235-b (Non-Waivable Warranty of Habitability)',
+      DELAYED_PAYMENT_NO_KILLFEE: 'NY Labor Law §191-d (Freelance Isn’t Free Act — 30-Day Timely Payment)'
     },
     uk: {
-      'Auto-Renewal': 'UK Consumer Rights Act 2015 §62 (Unfair Terms)',
-      'Hidden Fees': 'UK Tenant Fees Act 2019 (Prohibited Fees Ban)',
-      'Late Penalties': 'UK Tenant Fees Act 2019 Sch. 1 (Default Fee Cap)',
-      'Privacy & Access': 'UK Housing Act 1988 (24-Hour Written Notice & Quiet Enjoyment)',
-      'Habitability': 'UK Homes (Fitness for Human Habitation) Act 2018',
-      'Data Privacy': 'UK GDPR Art. 7 (Explicit Consent)'
+      AUTO_RENEWAL_LOCKIN: 'UK Consumer Rights Act 2015 Part 2 (Unfair Contract Terms)',
+      NON_REFUNDABLE_DEPOSIT_FEE: 'UK Tenant Fees Act 2019 (Ban on Non-Refundable Admin/Cleaning Fees)',
+      EXCESSIVE_LATE_FEE: 'UK Tenant Fees Act 2019 Sch. 1 (Default Fee Limits)',
+      HABITABILITY_WAIVER: 'UK Homes (Fitness for Human Habitation) Act 2018',
+      UNILATERAL_PRICE_HIKE: 'UK Consumer Rights Act 2015 Sch. 2 (Unilateral Price Variation)',
+      PERPETUAL_DATA_RESALE: 'UK GDPR Art. 7 (Conditions for Consent)'
     },
     eu: {
-      'Auto-Renewal': 'EU Unfair Contract Terms Directive 93/13/EEC Annex 1(h)',
-      'Hidden Fees': 'EU Directive 93/13/EEC · Consumer Rights Directive 2011/83/EU',
-      'Late Penalties': 'EU Directive 93/13/EEC Annex 1(e) (Disproportionate Penalties)',
-      'Data Privacy': 'EU GDPR Art. 6 & Art. 7 (Freely Given Consent)'
+      AUTO_RENEWAL_LOCKIN: 'EU Unfair Contract Terms Directive 93/13/EEC',
+      UNILATERAL_PRICE_HIKE: 'EU Unfair Contract Terms Directive 93/13/EEC',
+      PERPETUAL_DATA_RESALE: 'EU GDPR Art. 6 & Art. 7 (Lawful Basis & Consent)'
+    },
+    'ng-lagos': {
+      NON_REFUNDABLE_DEPOSIT_FEE: 'Lagos Tenancy Law 2011 & FCCPC Act 2018 (Unfair Consumer Terms)',
+      NO_NOTICE_ENTRY: 'Lagos Tenancy Law 2011 (Tenant Right to Quiet Enjoyment)',
+      HABITABILITY_WAIVER: 'Lagos Tenancy Law 2011 (Landlord Structural Repair Obligations)',
+      PERPETUAL_DATA_RESALE: 'Nigeria Data Protection Act (NDPA) 2023 (Consent Requirements)'
+    },
+    in: {
+      BROAD_NON_COMPETE: 'Indian Contract Act 1872 §27 (Agreements in Restraint of Trade Void)',
+      EXCESSIVE_LATE_FEE: 'Indian Contract Act 1872 §74 (Reasonable Compensation vs. Penalty)'
     }
   };
-  const shortLawTag = isCustomJurisdiction ? customLaw : jurisdictionLabel;
+
   mergedFindings.forEach((f) => {
-    if (jurisdiction === 'global') return;
-    const mapped = COUNTRY_STATUTE_MAP[jurisdiction]?.[f.category];
-    if (mapped) {
-      f.statuteRef = mapped;
+    const verified = f.source === 'deterministic-rules' ? VERIFIED_CITATIONS[jurisdiction]?.[f.ruleId] : null;
+    if (verified) {
+      f.statuteRef = verified;
+      f.citationStatus = 'verified';
     } else {
-      f.statuteRef = shortLawTag;
+      f.statuteRef = isCustomJurisdiction
+        ? `Unverified — custom reference (${customLaw}; verify local statute)`
+        : 'Unverified — general fairness pattern (verify local statute before relying)';
+      f.citationStatus = 'unverified';
     }
   });
   mergedFindings.sort((a, b) => a.clauseIndex - b.clauseIndex);

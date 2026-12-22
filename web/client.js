@@ -604,7 +604,8 @@ function renderRightPane() {
               </div>
               <div class="trap-meta">
                 <button type="button" class="cite-pill" data-jump="${f.clauseId}">[${f.clauseId}]</button>
-                <span class="sev-tag ${accepted ? 'FIXED' : f.severity}">${accepted ? 'REDLINED' : f.severity}</span>
+                <span class="sev-tag ${accepted ? 'FIXED' : f.severity}">${accepted ? 'PROPOSED EDIT' : f.severity}</span>
+                <span class="sev-tag ${f.citationStatus === 'verified' ? 'FIXED' : 'HIGH'}">${f.citationStatus === 'verified' ? 'VERIFIED SOURCE' : 'UNVERIFIED'}</span>
                 <span>${escapeHtml(f.statuteRef)}</span>
               </div>
               <p class="trap-why">${escapeHtml(f.whyRisky)}</p>

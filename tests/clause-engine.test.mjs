@@ -82,7 +82,7 @@ test('auditContract applies jurisdiction statutory lens cleanly', async () => {
   const res = await auditContract({ contractId: 'student-lease', jurisdiction: 'ng-lagos', demoMode: true });
   assert.equal(res.ok, true);
   assert.equal(res.jurisdiction, 'ng-lagos');
-  assert.ok(res.findings.some((f) => f.statuteRef.includes('Nigeria Law')));
+  assert.ok(res.findings.some((f) => /Lagos Tenancy Law|FCCPC/i.test(f.statuteRef)));
 
   const customRes = await auditContract({
     contractId: 'student-lease',
@@ -149,4 +149,17 @@ test('2. Zero matched rules never returns 100/100 or FAIR/safe — requires manu
   assert.equal(res.exposure.fairnessScore, null);
   assert.match(res.plainEnglishVerdict, /manual.*review/i);
   assert.doesNotMatch(res.plainEnglishVerdict, /\bsafe\b/i);
+});
+
+test('3. Each rule gets a relevant per-country citation or is explicitly labeled unverified', async () => {
+  const caRes = await auditContract({ contractId: 'student-lease', jurisdiction: 'us-ca', demoMode: true });
+  const caRenewal = caRes.findings.find((f) => f.ruleId === 'AUTO_RENEWAL_LOCKIN');
+  assert.equal(caRenewal.citationStatus, 'verified');
+  assert.match(caRenewal.statuteRef, /17602/);
+
+  const ghRes = await auditContract({ contractId: 'freelance-dev', jurisdiction: 'gh', demoMode: true });
+  for (const f of ghRes.findings) {
+    assert.equal(f.citationStatus, 'unverified');
+    assert.match(f.statuteRef, /unverified/i);
+  }
 });
