@@ -1333,6 +1333,9 @@ presetStrip.addEventListener('click', (e) => {
   renderScorecard();
   renderDocumentPane();
   renderRightPane();
+  if (state.selectedId !== 'custom') {
+    runAudit();
+  }
 });
 
 rightTabs.addEventListener('click', (e) => {
@@ -1404,9 +1407,13 @@ async function handleUploadedFile(file) {
       state.selectedId = 'custom';
       state.custom = { title: name.replace(/\.(txt|md)$/i, ''), counterparty: 'Uploaded Document', baseValueUsd: 1500, text };
       renderPresetStrip();
-      syncPolicyForSelectedContract();
+      const det = detectJurisdictionFromContractText(text, name);
+      if (det) applyDetectedJurisdiction(det, det.sourceLabel);
+      else if (!state.jurisdiction) applyDetectedJurisdiction({ jurisdiction: 'global' }, 'UPLOADED · GLOBAL');
+      showUploadCountryPrompt(det);
       showToast(`Loaded "${name}" — running X-Ray Audit...`);
       await runAudit({ title: state.custom.title, customText: text, baseValueUsd: 1500 });
+      showUploadCountryPrompt(det);
       return;
     }
 
@@ -1423,12 +1430,20 @@ async function handleUploadedFile(file) {
         reader.readAsDataURL(file);
       });
       await runAudit({ imageBase64: dataUrl, mimeType: 'application/pdf', title: name });
+      const extracted = (state.audit?.clauses || []).map((c) => c.text).join('\n');
+      const det = detectJurisdictionFromContractText(extracted, state.audit?.counterparty || name);
+      if (det) applyDetectedJurisdiction(det, det.sourceLabel);
+      showUploadCountryPrompt(det);
       return;
     }
 
     showToast(`Compressing "${name}" for Gemini Vision OCR...`);
     const dataUrl = await compressImageToBase64(file);
     await runAudit({ imageBase64: dataUrl, mimeType: 'image/jpeg', title: name });
+    const extracted = (state.audit?.clauses || []).map((c) => c.text).join('\n');
+    const det = detectJurisdictionFromContractText(extracted, state.audit?.counterparty || name);
+    if (det) applyDetectedJurisdiction(det, det.sourceLabel);
+    showUploadCountryPrompt(det);
   } catch (err) {
     showToast(`Upload error: ${err.message}`);
   }
@@ -1671,6 +1686,25 @@ function detectJurisdictionFromContractText(text = '', counterparty = '') {
     return { jurisdiction: 'global', sourceLabel: 'AUTO-DETECTED · USD ($) — PICK STATE/COUNTRY FOR LOCAL STATUTES' };
   }
   return null;
+}
+
+function showUploadCountryPrompt(detected) {
+  const badgeEl = document.getElementById('policyBadge');
+  const textEl = document.getElementById('policyText');
+  if (!textEl) return;
+  if (badgeEl) badgeEl.textContent = detected ? 'UPLOADED · CHECK COUNTRY' : 'UPLOADED · COUNTRY (OPTIONAL)';
+  const currentLabel =
+    state.jurisdiction === 'custom' && state.customJurisdiction
+      ? state.customJurisdiction
+      : (POLICY_DETAILS[state.jurisdiction] || POLICY_DETAILS.global).country;
+  textEl.innerHTML = `<strong>${escapeHtml(currentLabel)}</strong> applied — wrong country? <button type="button" class="mini-btn" id="fixCountryBtn" style="margin-left:6px;padding:2px 9px;">Change Country</button>`;
+  document.getElementById('fixCountryBtn')?.addEventListener('click', () => {
+    if (jurisdictionSelect) {
+      jurisdictionSelect.focus();
+      jurisdictionSelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Pick the contract country in the dropdown above (optional)');
+    }
+  });
 }
 
 function syncPolicyForSelectedContract() {
@@ -2189,10 +2223,10 @@ async function init() {
 
   if (params.get('tour') === '1') {
     await runAutopilotTour();
-  } else if (params.get('tab') || params.get('accept') === '3') {
+  } else if (state.selectedId !== 'custom') {
     await runAudit(null, { silent: true });
     const tab = params.get('tab');
-    if (tab && ['traps', 'simulator', 'sparring', 'negotiate'].includes(tab)) setTab(tab);
+    if (tab && ['traps', 'simulator', 'sparring', 'negotiate', 'compare'].includes(tab)) setTab(tab);
     if (params.get('accept') === '3' && state.audit) {
       state.audit.findings.slice(0, 3).forEach((f) => state.acceptedIds.add(f.id));
       renderScorecard();
