@@ -578,6 +578,61 @@ export function computeFinancialExposure(
 }
 
 /**
+ * Deterministic Tool #2B: Compare Original (v1) vs Revised (v2) Contract Drafts.
+ * Verifies which traps were fixed, which remain, and flags any NEW stealth traps snuck into v2.
+ */
+export function compareContractDrafts(
+  v1Text = '',
+  v2Text = '',
+  baseValue = 1000,
+  jurisdiction = 'global',
+  currency = { symbol: '$', code: 'USD' }
+) {
+  const start = performance.now();
+  const v1Det = detectDeterministicTraps(v1Text, baseValue, jurisdiction);
+  const v2Det = detectDeterministicTraps(v2Text, baseValue, jurisdiction);
+  const simDefaults = { missedCancelWindow: true, lateDays: 5, earlyExitMonths: 1 };
+  const v1Exp = computeFinancialExposure(v1Det.findings, simDefaults, [], currency);
+  const v2Exp = computeFinancialExposure(v2Det.findings, simDefaults, [], currency);
+
+  const v1ByRule = new Map(v1Det.findings.map((f) => [f.ruleId, f]));
+  const v2ByRule = new Map(v2Det.findings.map((f) => [f.ruleId, f]));
+
+  const fixedTraps = v1Det.findings.filter((f) => !v2ByRule.has(f.ruleId));
+  const remainingTraps = v2Det.findings.filter((f) => v1ByRule.has(f.ruleId));
+  const newTrapsSnuckIn = v2Det.findings.filter((f) => !v1ByRule.has(f.ruleId));
+
+  const maxClauses = Math.max(v1Det.clauses.length, v2Det.clauses.length);
+  const clauseDiffs = [];
+  for (let i = 0; i < maxClauses; i++) {
+    const c1 = v1Det.clauses[i]?.text || '';
+    const c2 = v2Det.clauses[i]?.text || '';
+    if (c1.trim() !== c2.trim()) {
+      clauseDiffs.push({
+        clauseId: `C${i + 1}`,
+        original: c1,
+        revised: c2,
+        ops: computeWordDiff(c1, c2)
+      });
+    }
+  }
+
+  return {
+    durationMs: Number((performance.now() - start).toFixed(2)),
+    v1Count: v1Det.findings.length,
+    v2Count: v2Det.findings.length,
+    fixedTraps,
+    remainingTraps,
+    newTrapsSnuckIn,
+    v1Exposure: v1Exp,
+    v2Exposure: v2Exp,
+    exposureDelta: v2Exp.currentExposureUsd - v1Exp.currentExposureUsd,
+    changedClausesCount: clauseDiffs.length,
+    clauseDiffs
+  };
+}
+
+/**
  * Deterministic Tool #3: Word-level LCS diff for crystal-clear side-by-side redline highlights.
  */
 export function computeWordDiff(originalText = '', rewrittenText = '') {

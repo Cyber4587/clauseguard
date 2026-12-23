@@ -7,6 +7,7 @@ import {
   detectDeterministicTraps,
   computeFinancialExposure,
   computeWordDiff,
+  compareContractDrafts,
   resolveCurrency,
   formatMoney
 } from '../engine/clause-rules.js';
@@ -293,4 +294,25 @@ test('12. Currency auto-detects from built-in countries, custom country text, an
   const det = detectDeterministicTraps(lease.text, lease.baseValueUsd);
   const ngExp = computeFinancialExposure(det.findings, { missedCancelWindow: true, lateDays: 5, earlyExitMonths: 1 }, [], { symbol: '₦', code: 'NGN' });
   assert.match(ngExp.itemized[0].formula, /₦/);
+});
+
+test('13. compareContractDrafts verifies fixed traps, remaining traps, and newly snuck-in stealth traps', () => {
+  const lease = getContractById('student-lease');
+  const sneakyV2 = [
+    '1. PREMISES AND TERM. Landlord leases Unit 4B at Maple Ridge Residences, California to Tenant for a twelve (12) month term commencing September 1, 2026 at a monthly rent of $1,450 due on the first of each month.',
+    '2. AUTOMATIC RENEWAL LOCK-IN. This Lease shall convert to a flexible month-to-month term unless Tenant delivers written cancellation notice by email at least 14 days prior to renewal.',
+    '3. SECURITY DEPOSIT AND FEES. Tenant shall pay a $1,450 refundable security deposit upon signing. There is no non-refundable cleaning fee.',
+    '4. LATE PAYMENT PENALTIES. Rent received after the 2nd day of the month incurs an immediate $125 penalty plus $75 per day compounding late fee for every day rent remains unpaid, with no grace period.',
+    '5. LANDLORD ENTRY AND ACCESS. Landlord shall provide 24 hours advance written notice before entering the apartment.',
+    '6. HABITABILITY AND REPAIRS. Landlord warrants that the unit meets all habitability codes.',
+    '7. DISPUTES AND DATA. Tenant agrees to binding individual arbitration with a class action waiver and grants Landlord a perpetual, irrevocable, royalty-free license to sell Tenant photos to advertisers.'
+  ].join('\n\n');
+
+  const cmp = compareContractDrafts(lease.text, sneakyV2, lease.baseValueUsd, 'us-ca', { symbol: '$', code: 'USD' });
+  assert.ok(cmp.fixedTraps.some((f) => f.ruleId === 'AUTO_RENEWAL_LOCKIN'), 'Must verify auto-renewal was fixed');
+  assert.ok(cmp.fixedTraps.some((f) => f.ruleId === 'NON_REFUNDABLE_DEPOSIT_FEE'), 'Must verify non-refundable fee was fixed');
+  assert.ok(cmp.remainingTraps.some((f) => f.ruleId === 'EXCESSIVE_LATE_FEE'), 'Must flag late fee still remaining');
+  assert.ok(cmp.newTrapsSnuckIn.some((f) => f.ruleId === 'FORCED_ARBITRATION_CLASS_WAIVER'), 'Must catch newly snuck-in arbitration trap');
+  assert.ok(cmp.newTrapsSnuckIn.some((f) => f.ruleId === 'PERPETUAL_DATA_RESALE'), 'Must catch newly snuck-in data resale trap');
+  assert.ok(cmp.changedClausesCount >= 5);
 });

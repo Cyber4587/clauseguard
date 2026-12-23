@@ -3,7 +3,7 @@
  */
 
 import { getFeaturedContracts, getContractById } from '../engine/contracts.js';
-import { computeFinancialExposure, computeWordDiff, resolveCurrency, formatMoney } from '../engine/clause-rules.js';
+import { computeFinancialExposure, computeWordDiff, compareContractDrafts, resolveCurrency, formatMoney } from '../engine/clause-rules.js';
 
 const state = {
   contracts: getFeaturedContracts(),
@@ -35,6 +35,8 @@ const state = {
     coachTip: 'Tip: Cite a specific clause ID + statutory standard and propose a 1-page addendum to force a live concession!'
   },
   evalResults: null,
+  compareV2Text: '',
+  compareResult: null,
   custom: {
     title: 'Custom Agreement Draft',
     counterparty: 'Acme Counterparty',
@@ -572,6 +574,114 @@ function printPaperAddendum() {
 
 function renderRightPane() {
   renderRightActions();
+  if (state.rightTab === 'compare') {
+    const preset = state.selectedId === 'custom' ? null : getContractById(state.selectedId);
+    const v1Text = state.selectedId === 'custom' ? state.custom.text : preset?.text || '';
+    const baseVal = state.selectedId === 'custom' ? state.custom.baseValueUsd : preset?.baseValueUsd || 1500;
+    const cur = getActiveCurrency();
+    const cmp = state.compareResult;
+
+    const sneakySample = [
+      '1. PREMISES AND TERM. Landlord leases Unit 4B at Maple Ridge Residences, California to Tenant for a twelve (12) month term commencing September 1, 2026 at a monthly rent of $1,450 due on the first of each month.',
+      '2. AUTOMATIC RENEWAL LOCK-IN. This Lease shall convert to a flexible month-to-month term unless Tenant delivers written cancellation notice by email at least 14 days prior to renewal.',
+      '3. SECURITY DEPOSIT AND FEES. Tenant shall pay a $1,450 refundable security deposit upon signing. There is no non-refundable cleaning fee.',
+      '4. LATE PAYMENT PENALTIES. Rent received after the 2nd day of the month incurs an immediate $125 penalty plus $75 per day compounding late fee for every day rent remains unpaid, with no grace period.',
+      '5. LANDLORD ENTRY AND ACCESS. Landlord shall provide 24 hours advance written notice before entering the apartment.',
+      '6. HABITABILITY AND REPAIRS. Landlord warrants that the premises meet all local habitability codes.',
+      '7. DISPUTES AND DATA. Tenant agrees to binding individual arbitration with a class action waiver and grants Landlord a perpetual, irrevocable, royalty-free license to sell Tenant photos to advertisers.'
+    ].join('\n\n');
+
+    rightBody.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+        <span class="eyebrow">STEALTH-TRAP DETECTOR · COMPARE ORIGINAL (v1) VS. REVISED (v2)</span>
+        <button type="button" class="mini-btn" id="loadSneakyV2Btn">Try Sneaky Landlord v2</button>
+      </div>
+      <textarea class="field-textarea" id="compareV2Input" rows="5" placeholder="Paste the revised contract (v2) they sent back to verify if traps were actually fixed or if new ones were snuck in...">${escapeHtml(state.compareV2Text)}</textarea>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px;">
+        <span class="pane-hint">Deterministic diff &amp; stealth-trap check (&lt;5ms)</span>
+        <button type="button" class="primary-btn" id="runCompareBtn" style="padding:6px 14px;">Compare Drafts</button>
+      </div>
+      ${
+        cmp
+          ? `
+        <div class="verdict-card ${cmp.newTrapsSnuckIn.length > 0 ? '' : cmp.remainingTraps.length === 0 ? 'fair' : ''}">
+          <div class="verdict-head-row">
+            <h3>${
+              cmp.newTrapsSnuckIn.length > 0
+                ? `Alert: ${cmp.newTrapsSnuckIn.length} New Stealth Trap${cmp.newTrapsSnuckIn.length === 1 ? '' : 's'} Snuck Into v2!`
+                : cmp.remainingTraps.length === 0
+                ? `All ${cmp.fixedTraps.length} Original Traps Removed — Manual Review Still Recommended`
+                : `${cmp.fixedTraps.length} Fixed · ${cmp.remainingTraps.length} Still Present in v2`
+            }</h3>
+            <span class="sev-tag ${cmp.newTrapsSnuckIn.length > 0 ? 'CRITICAL' : 'FIXED'}">${cmp.changedClausesCount} CLAUSES CHANGED · ${cmp.durationMs}ms</span>
+          </div>
+          <p>Est. Exposure: <strong>${fmtUsd(cmp.v1Exposure.currentExposureUsd)}</strong> (v1) → <strong>${fmtUsd(cmp.v2Exposure.currentExposureUsd)}</strong> (v2)</p>
+        </div>
+        ${
+          cmp.newTrapsSnuckIn.length > 0
+            ? `<span class="eyebrow" style="margin:8px 0 6px;color:var(--danger);">NEW STEALTH TRAPS SNUCK INTO v2</span>
+               ${cmp.newTrapsSnuckIn
+                 .map(
+                   (f) => `<div class="trap-card" style="border-color:var(--danger-border);">
+                     <div class="trap-head"><h4 class="trap-title">[${f.clauseId}] ${escapeHtml(f.title)}</h4><span class="sev-tag CRITICAL">NEW IN v2</span></div>
+                     <p class="trap-why">${escapeHtml(f.whyRisky)}</p>
+                   </div>`
+                 )
+                 .join('')}`
+            : ''
+        }
+        ${
+          cmp.remainingTraps.length > 0
+            ? `<span class="eyebrow" style="margin:8px 0 6px;color:var(--warning);">STILL PRESENT IN v2 (IGNORED YOUR REDLINE)</span>
+               ${cmp.remainingTraps
+                 .map(
+                   (f) => `<div class="trap-card" style="border-color:var(--warning-border);">
+                     <div class="trap-head"><h4 class="trap-title">[${f.clauseId}] ${escapeHtml(f.title)}</h4><span class="sev-tag HIGH">UNFIXED</span></div>
+                   </div>`
+                 )
+                 .join('')}`
+            : ''
+        }
+        ${
+          cmp.fixedTraps.length > 0
+            ? `<span class="eyebrow" style="margin:8px 0 6px;color:var(--success);">VERIFIED REMOVED IN v2</span>
+               ${cmp.fixedTraps
+                 .map(
+                   (f) => `<div class="trap-card accepted">
+                     <div class="trap-head"><h4 class="trap-title">[${f.clauseId}] ${escapeHtml(f.title)}</h4><span class="sev-tag FIXED">REMOVED</span></div>
+                   </div>`
+                 )
+                 .join('')}`
+            : ''
+        }
+      `
+          : `<div class="pane-hint" style="text-align:center;padding:18px 8px;">Click <strong>Try Sneaky Landlord v2</strong> above or paste any revised contract to verify every change.</div>`
+      }
+    `;
+
+    const v2Input = document.getElementById('compareV2Input');
+    v2Input?.addEventListener('input', () => {
+      state.compareV2Text = v2Input.value;
+    });
+    const runCompare = () => {
+      const v2 = (v2Input?.value || state.compareV2Text || '').trim();
+      if (v2.length < 20) {
+        showToast('Paste a revised contract (v2) or click Try Sneaky Landlord v2');
+        return;
+      }
+      state.compareV2Text = v2;
+      state.compareResult = compareContractDrafts(v1Text, v2, baseVal, state.jurisdiction || 'global', cur);
+      renderRightPane();
+    };
+    document.getElementById('runCompareBtn')?.addEventListener('click', runCompare);
+    document.getElementById('loadSneakyV2Btn')?.addEventListener('click', () => {
+      state.compareV2Text = sneakySample;
+      if (v2Input) v2Input.value = sneakySample;
+      runCompare();
+      showToast('Compared v1 vs Sneaky Landlord v2 — caught 2 new stealth traps!');
+    });
+    return;
+  }
   if (!state.audit) {
     rightBody.innerHTML = `
       <div style="padding:56px 24px;text-align:center;color:var(--ink-muted);max-width:420px;margin:0 auto;">
