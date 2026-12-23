@@ -140,6 +140,20 @@ toggleScanDockBtn?.addEventListener('click', () => {
   toggleScanDockBtn.setAttribute('aria-expanded', String(willOpen));
   toggleScanDockBtn.classList.toggle('is-on', willOpen);
 });
+
+const quickGuide = document.getElementById('quickGuide');
+const closeQuickGuideBtn = document.getElementById('closeQuickGuideBtn');
+try {
+  if (localStorage.getItem('clauseguard_guide_hidden') === '1' && quickGuide) {
+    quickGuide.hidden = true;
+  }
+} catch {}
+closeQuickGuideBtn?.addEventListener('click', () => {
+  if (quickGuide) quickGuide.hidden = true;
+  try {
+    localStorage.setItem('clauseguard_guide_hidden', '1');
+  } catch {}
+});
 const inspectorContent = document.getElementById('inspectorContent');
 const narratorStrip = document.getElementById('narratorStrip');
 const narratorBadge = document.getElementById('narratorBadge');

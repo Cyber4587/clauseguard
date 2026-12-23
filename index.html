@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles/tokens.css?v=20261222m" />
-  <link rel="stylesheet" href="/styles/app.css?v=20261222m" />
+  <link rel="stylesheet" href="/styles/tokens.css?v=20261223e" />
+  <link rel="stylesheet" href="/styles/app.css?v=20261223e" />
 </head>
 <body>
   <header class="topbar">
@@ -56,6 +56,18 @@
   </header>
 
   <main class="workspace">
+    <!-- 3-Step Quick Guide for First-Time Users & Judges (Dismissible) -->
+    <div class="quick-guide" id="quickGuide">
+      <div class="quick-guide-steps">
+        <span class="qg-step"><strong>1.</strong> Pick a sample or click <em>Scan Paper / File</em></span>
+        <span class="qg-sep" aria-hidden="true">→</span>
+        <span class="qg-step"><strong>2.</strong> Review red traps &amp; click <em>Propose Fair Change</em></span>
+        <span class="qg-sep" aria-hidden="true">→</span>
+        <span class="qg-step"><strong>3.</strong> Copy <em>Email</em> or click <em>Export</em></span>
+      </div>
+      <button type="button" class="qg-close" id="closeQuickGuideBtn" aria-label="Hide quick guide" title="Hide guide">&times;</button>
+    </div>
+
     <!-- Preset & Audit Command Strip -->
     <section class="command-bar" aria-label="Contract presets and audit trigger">
       <div class="preset-strip" id="presetStrip" role="tablist" aria-label="Sample Contracts"></div>
@@ -266,6 +278,6 @@
     </div>
   </div>
 
-  <script type="module" src="/web/client.js?v=20261223c"></script>
+  <script type="module" src="/web/client.js?v=20261223e"></script>
 </body>
 </html>
