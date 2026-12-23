@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles/tokens.css?v=20261222m" />
-  <link rel="stylesheet" href="/styles/app.css?v=20261222m" />
+  <link rel="stylesheet" href="/styles/tokens.css?v=20261223d" />
+  <link rel="stylesheet" href="/styles/app.css?v=20261223d" />
 </head>
 <body>
   <header class="topbar">
@@ -29,21 +29,34 @@
 
     <div class="topbar-right">
       <input type="file" id="photoInput" accept="image/*,.pdf,.txt,.md" hidden />
+      <button type="button" id="toggleScanDockBtn" class="ghost-btn" aria-expanded="false" title="Upload PDF, photo, camera scan, or paste URL">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        <span>Upload / Scan</span>
+      </button>
       <button type="button" id="speakBtn" class="ghost-btn" disabled title="Listen to Despina explain this contract aloud">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
         <span id="speakBtnText">Despina</span>
       </button>
-      <button type="button" id="autopilotBtn" class="ghost-btn autopilot-btn" title="Hands-free guided tour">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
-        <span>Auto-Pilot</span>
-      </button>
       <div class="tools-menu-wrap">
-        <button type="button" id="toolsMenuBtn" class="ghost-btn icon-only-btn" aria-haspopup="true" aria-expanded="false" title="More tools &amp; settings">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
+        <button type="button" id="toolsMenuBtn" class="ghost-btn" aria-haspopup="true" aria-expanded="false" title="More tools &amp; settings">
+          <span>More</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
         </button>
         <div class="tools-popover" id="toolsPopover" hidden>
+          <button type="button" id="autopilotBtn" class="tools-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
+            <span>Guided Demo Tour</span>
+          </button>
+          <button type="button" id="openSparringMenuBtn" class="tools-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span>Practice Negotiation (AI)</span>
+          </button>
+          <button type="button" id="openCompareMenuBtn" class="tools-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line></svg>
+            <span>Compare Revised Draft (v2)</span>
+          </button>
           <button type="button" id="autoMoveBtn" class="tools-item automove-btn is-on" aria-pressed="true">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline></svg>
             <span id="autoMoveText">Auto-Move: ON</span>
           </button>
           <button type="button" id="inspectorBtn" class="tools-item">
@@ -80,17 +93,11 @@
           <option value="sg">Singapore</option>
           <option value="custom">+ Custom Country...</option>
         </select>
-        <input type="text" id="customLawInput" class="ghost-select" placeholder="Enter country or law (e.g. Germany BGB)..." style="width:200px;" hidden />
-        <button type="button" id="toggleScanDockBtn" class="ghost-btn" aria-expanded="false" title="Scan printed paper, upload PDF/photo, or paste a Terms URL">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-          <span>Scan Paper / File</span>
-        </button>
+        <input type="text" id="customLawInput" class="ghost-select" placeholder="Enter country (e.g. Germany, Japan)..." style="width:185px;" hidden />
         <button type="button" id="acceptAllBtn" class="ghost-btn auto-fix-btn" disabled>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.7l-5 3.6 1.9 5.7L12 16.4 7.1 20 9 14.3 4 10.7l6.1-1.9L12 3z"></path></svg>
-          <span id="acceptAllText">Auto-Fix All</span>
+          <span id="acceptAllText">Fix All</span>
         </button>
         <button type="button" id="auditBtn" class="primary-btn">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><line x1="7" y1="12" x2="17" y2="12"></line></svg>
           <span id="auditBtnText">Run X-Ray</span>
         </button>
       </div>
@@ -182,11 +189,9 @@
       <div class="pane right-pane">
         <div class="pane-header">
           <div class="tabs" id="rightTabs" role="tablist">
-            <button type="button" class="tab active" data-tab="traps" role="tab" aria-selected="true">Trap X-Ray <span class="tab-badge" id="trapTabBadge" hidden>0</span></button>
-            <button type="button" class="tab" data-tab="simulator" role="tab" aria-selected="false">What-If Cost</button>
-            <button type="button" class="tab" data-tab="sparring" role="tab" aria-selected="false" style="display:inline-flex;align-items:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Live Sparring</button>
-            <button type="button" class="tab" data-tab="negotiate" role="tab" aria-selected="false">Email</button>
-            <button type="button" class="tab" data-tab="compare" role="tab" aria-selected="false">Compare v2</button>
+            <button type="button" class="tab active" data-tab="traps" role="tab" aria-selected="true">Traps <span class="tab-badge" id="trapTabBadge" hidden>0</span></button>
+            <button type="button" class="tab" data-tab="simulator" role="tab" aria-selected="false">What-If</button>
+            <button type="button" class="tab" data-tab="negotiate" role="tab" aria-selected="false">Reply Email</button>
           </div>
           <div class="pane-actions" id="rightActions"></div>
         </div>
@@ -266,6 +271,6 @@
     </div>
   </div>
 
-  <script type="module" src="/web/client.js?v=20261223c"></script>
+  <script type="module" src="/web/client.js?v=20261223d"></script>
 </body>
 </html>

@@ -183,10 +183,15 @@ function fmtUsd(n) {
 
 // --- Preset Strip ---
 function renderPresetStrip() {
+  const SHORT_NAMES = {
+    'student-lease': 'Sample Lease (US)',
+    'freelance-dev': 'Freelance (UK)',
+    'saas-membership': 'Subscription (NG)'
+  };
   const btns = state.contracts.map(
     (c) => `
       <button type="button" class="preset-chip ${state.selectedId === c.id ? 'active' : ''}" data-id="${c.id}" role="tab" aria-selected="${state.selectedId === c.id}">
-        ${escapeHtml(c.shortLabel)}
+        ${escapeHtml(SHORT_NAMES[c.id] || c.shortLabel)}
       </button>
     `
   );
@@ -1392,7 +1397,27 @@ acceptAllBtn.addEventListener('click', () => {
   renderRightPane();
 });
 
-autopilotBtn.addEventListener('click', runAutopilotTour);
+autopilotBtn.addEventListener('click', () => {
+  if (toolsPopover) {
+    toolsPopover.hidden = true;
+    toolsMenuBtn?.setAttribute('aria-expanded', 'false');
+  }
+  runAutopilotTour();
+});
+document.getElementById('openSparringMenuBtn')?.addEventListener('click', () => {
+  if (toolsPopover) {
+    toolsPopover.hidden = true;
+    toolsMenuBtn?.setAttribute('aria-expanded', 'false');
+  }
+  setTab('sparring');
+});
+document.getElementById('openCompareMenuBtn')?.addEventListener('click', () => {
+  if (toolsPopover) {
+    toolsPopover.hidden = true;
+    toolsMenuBtn?.setAttribute('aria-expanded', 'false');
+  }
+  setTab('compare');
+});
 document.getElementById('narratorStopBtn')?.addEventListener('click', () => stopTour(true));
 
 // --- Universal File Ingestion (.pdf, .txt, .md, or photo/screenshot) ---
