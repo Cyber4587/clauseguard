@@ -5,6 +5,7 @@
  */
 
 import { getCleanApiKey } from '../engine/gemini.js';
+import { checkRateLimit } from './_rate-limit.js';
 
 const TTS_MODEL = 'gemini-2.5-flash-preview-tts';
 const DEFAULT_VOICE = 'Despina';
@@ -73,8 +74,23 @@ function sendJson(res, status, payload) {
 }
 
 export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
   if (req.method !== 'POST') {
     sendJson(res, 405, { ok: false, error: 'Method Not Allowed. Use POST /api/speak.' });
+    return;
+  }
+
+  const rl = checkRateLimit(req, { limit: 20, windowMs: 60_000, keyPrefix: 'speak' });
+  if (!rl.ok) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    sendJson(res, 429, { ok: false, error: `Rate limit exceeded. Try again in ${rl.retryAfterSec}s.` });
     return;
   }
 
@@ -106,8 +122,9 @@ export default async function handler(req, res) {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25000);
+  const timeout = setTimeout(() => controller.abort(), 16000);
   const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+  const startedAt = Date.now();
 
   try {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -116,7 +133,7 @@ export default async function handler(req, res) {
         {
           parts: [
             {
-              text: `Speak in a crisp, warm, natural human voice at an engaging conversational pace. Use brief, natural pauses at commas and periods without dragging:\n\n${text}`
+              text: `Say the following warmly and naturally, like a relaxed friend walking someone through a live demo in person. Take a gentle pause at every comma, a clear breath at every period and ellipsis, and speak at an unhurried, human pace — never robotic or rushed:\n\n"${text}"`
             }
           ]
         }
@@ -139,7 +156,7 @@ export default async function handler(req, res) {
         signal: controller.signal,
         body: payloadBody
       });
-      if (upstream.ok || !RETRYABLE.has(upstream.status) || attempt === 1) break;
+      if (upstream.ok || !RETRYABLE.has(upstream.status) || attempt === 1 || Date.now() - startedAt > 6000) break;
       await new Promise((r) => setTimeout(r, 900));
     }
 

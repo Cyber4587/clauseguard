@@ -10,20 +10,24 @@
   <link rel="manifest" href="/assets/manifest.json" />
   <meta name="description" content="ClauseGuard — Visual Contract & Fee-Trap X-Ray with deterministic financial exposure simulation, side-by-side redline diffs, and counter-negotiation scripts." />
   <title>ClauseGuard — Contract &amp; Fee-Trap X-Ray</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
-  <link rel="shortcut icon" href="/assets/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=2" />
+  <link rel="shortcut icon" href="/assets/favicon.svg?v=2" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles/tokens.css?v=20261223f" />
-  <link rel="stylesheet" href="/styles/app.css?v=20261223f" />
+  <link rel="stylesheet" href="/styles/tokens.css?v=20261223t3" />
+  <link rel="stylesheet" href="/styles/app.css?v=20261223t3" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-left">
       <div class="brand">
-        <img src="/assets/favicon.svg" alt="ClauseGuard logo" class="brand-icon" width="24" height="24" />
+        <img src="/assets/favicon.svg?v=2" alt="ClauseGuard logo" class="brand-icon" width="24" height="24" />
         <span class="brand-name">ClauseGuard</span>
+        <button type="button" id="t3BadgeBtn" class="t3-brand-badge" title="Powered by Terminal 3 (T3N) Confidential TEE — click to open T3 Vault">
+          <span class="t3-dot" aria-hidden="true"></span>
+          <span>T3N TEE</span>
+        </button>
       </div>
     </div>
 
@@ -38,7 +42,7 @@
         <span>Auto-Pilot</span>
       </button>
       <div class="tools-menu-wrap">
-        <button type="button" id="toolsMenuBtn" class="ghost-btn icon-only-btn" aria-haspopup="true" aria-expanded="false" title="More tools &amp; settings">
+        <button type="button" id="toolsMenuBtn" class="ghost-btn icon-only-btn" aria-label="More tools and settings" aria-haspopup="true" aria-expanded="false" title="More tools &amp; settings">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
         </button>
         <div class="tools-popover" id="toolsPopover" hidden>
@@ -80,7 +84,7 @@
           <option value="sg">Singapore</option>
           <option value="custom">+ Custom Country...</option>
         </select>
-        <input type="text" id="customLawInput" class="ghost-select" placeholder="Enter country or law (e.g. Germany BGB)..." style="width:200px;" hidden />
+        <input type="text" id="customLawInput" class="ghost-select" aria-label="Custom country or law" placeholder="Enter country or law (e.g. Germany BGB)..." style="width:200px;" hidden />
         <button type="button" id="toggleScanDockBtn" class="ghost-btn" aria-expanded="false" title="Scan printed paper, upload PDF/photo, or paste a Terms URL">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
           <span>Scan Paper / File</span>
@@ -109,7 +113,7 @@
         </button>
       </div>
       <div class="url-scan-group">
-        <input type="url" id="termsUrlInput" class="url-input" placeholder="Paste any Terms / Privacy URL (e.g. https://example.com/terms)..." />
+        <input type="url" id="termsUrlInput" class="url-input" aria-label="Terms or Privacy Policy URL" placeholder="Paste any Terms / Privacy URL (e.g. https://example.com/terms)..." />
         <button type="button" id="scanTermsBtn" class="mini-btn" style="border-color:var(--accent-border);color:var(--accent);">Scan Live URL</button>
       </div>
     </section>
@@ -183,6 +187,7 @@
         <div class="pane-header">
           <div class="tabs" id="rightTabs" role="tablist">
             <button type="button" class="tab active" data-tab="traps" role="tab" aria-selected="true">Trap X-Ray <span class="tab-badge" id="trapTabBadge" hidden>0</span></button>
+            <button type="button" class="tab" data-tab="t3vault" role="tab" aria-selected="false" style="display:inline-flex;align-items:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>T3 Vault</button>
             <button type="button" class="tab" data-tab="simulator" role="tab" aria-selected="false">What-If Cost</button>
             <button type="button" class="tab" data-tab="sparring" role="tab" aria-selected="false" style="display:inline-flex;align-items:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Live Sparring</button>
             <button type="button" class="tab" data-tab="negotiate" role="tab" aria-selected="false">Email</button>
@@ -197,7 +202,7 @@
     <!-- Legal & Privacy Notice Footer -->
     <footer class="legal-footer" id="legalFooter" aria-label="Legal disclaimer and file privacy notice">
       <p><strong>Not Legal Advice:</strong> ClauseGuard is an educational software tool, not a law firm and not legal advice. Automated rules and AI can miss risks or misapply local law; review contracts with a qualified lawyer before signing.</p>
-      <p><strong>Privacy &amp; Uploaded Files:</strong> Text, PDFs, and photos you submit are sent to <code>/api/audit</code> and forwarded to the Google Gemini API for OCR and analysis. ClauseGuard processes files in memory and does not store them in a database; avoid uploading confidential documents you cannot share with third-party AI APIs.</p>
+      <p><strong>Privacy &amp; Uploaded Files:</strong> Text, PDFs, and photos you submit are sent to <code>/api/audit</code> and forwarded to the Google Gemini API for OCR and analysis. ClauseGuard processes files in memory and does not store them in a database; avoid uploading confidential documents you cannot share with third-party AI APIs. Optional <code>/api/t3-check</code> eligibility checks run inside a Terminal 3 (T3N) TEE enclave and return yes/no booleans only (demo vault uses fictional sample data).</p>
     </footer>
   </main>
 
