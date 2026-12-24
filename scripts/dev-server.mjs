@@ -11,6 +11,7 @@ import fetchTermsHandler from '../api/fetch-terms.js';
 import negotiateHandler from '../api/negotiate.js';
 import speakHandler from '../api/speak.js';
 import geoHandler from '../api/geo.js';
+import t3CheckHandler from '../api/t3-check.js';
 
 const ROOT = process.cwd();
 const PORT = Number(process.env.PORT || 3020);
@@ -67,6 +68,10 @@ const server = http.createServer(async (req, res) => {
   }
   if (pathname === '/api/speak') {
     await speakHandler(req, res);
+    return;
+  }
+  if (pathname === '/api/t3-check') {
+    await t3CheckHandler(req, res);
     return;
   }
 

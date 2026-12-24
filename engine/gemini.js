@@ -18,7 +18,7 @@ export function isDemoModeEnabled(overrideFlag) {
 
 export function getModelChain() {
   const primary = (process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite').trim();
-  return Array.from(new Set([primary, 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'].filter(Boolean)));
+  return Array.from(new Set([primary, 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'].filter(Boolean)));
 }
 
 export async function callGeminiStructured({
@@ -28,8 +28,9 @@ export async function callGeminiStructured({
   imagesBase64 = null,
   mimeType = 'image/jpeg',
   responseSchema,
-  timeoutMs = 9500,
-  temperature = 0.15
+  timeoutMs = 5500,
+  temperature = 0.15,
+  maxOutputTokens = 900
 }) {
   const apiKey = getCleanApiKey();
   if (!apiKey) {
@@ -77,6 +78,7 @@ export async function callGeminiStructured({
           contents: [{ role: 'user', parts }],
           generationConfig: {
             temperature,
+            maxOutputTokens,
             responseMimeType: 'application/json',
             responseSchema
           }

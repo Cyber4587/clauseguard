@@ -37,6 +37,22 @@ const state = {
   evalResults: null,
   compareV2Text: '',
   compareResult: null,
+  t3Vault: {
+    busy: false,
+    meta: null,
+    result: null,
+    error: '',
+    piiDid: 'did:t3n:88a83e3af049b94cda76bf11a7d8631535d11361',
+    minIncomeUsd: 3000,
+    minAge: 18,
+    minMonths: 12,
+    residency: 'GB, IE',
+    kycVerified: true,
+    idNotExpired: true,
+    attachToEmail: false,
+    boundaryResult: null,
+    lastSyncedKey: ''
+  },
   custom: {
     title: 'Custom Agreement Draft',
     counterparty: 'Acme Counterparty',
@@ -121,13 +137,13 @@ toolsMenuBtn?.addEventListener('click', (e) => {
   toolsMenuBtn.setAttribute('aria-expanded', String(willOpen));
 });
 document.addEventListener('click', (e) => {
-  if (toolsPopover && !toolsPopover.hidden && !toolsPopover.contains(e.target) && e.target !== toolsMenuBtn) {
+  if (toolsPopover && !toolsPopover.hidden && !toolsPopover.contains(e.target) && !toolsMenuBtn?.contains(e.target)) {
     toolsPopover.hidden = true;
     toolsMenuBtn?.setAttribute('aria-expanded', 'false');
   }
   const expPop = document.getElementById('exportPopover');
   const expBtn = document.getElementById('exportMenuBtn');
-  if (expPop && !expPop.hidden && !expPop.contains(e.target) && e.target !== expBtn) {
+  if (expPop && !expPop.hidden && !expPop.contains(e.target) && !expBtn?.contains(e.target)) {
     expPop.hidden = true;
     expBtn?.setAttribute('aria-expanded', 'false');
   }
@@ -315,7 +331,7 @@ function renderDocumentPane() {
             <input class="field-input" id="cTitle" value="${escapeHtml(state.custom.title)}" />
           </label>
           <label class="field-label">Base Contract Value (${escapeHtml(getActiveCurrency().code)})
-            <input class="field-input" id="cBase" type="number" min="100" value="${escapeHtml(state.custom.baseValueUsd)}" />
+            <input class="field-input" id="cBase" type="number" min="0" step="1" value="${escapeHtml(String(state.custom.baseValueUsd))}" />
           </label>
         </div>
         <label class="field-label">Contract Clauses (separate clauses with blank lines)
@@ -326,7 +342,8 @@ function renderDocumentPane() {
     ['cTitle', 'cBase', 'cText'].forEach((id) => {
       document.getElementById(id)?.addEventListener('input', () => {
         state.custom.title = document.getElementById('cTitle').value;
-        state.custom.baseValueUsd = Number(document.getElementById('cBase').value || 1000);
+        const cleanBase = String(document.getElementById('cBase').value || '').replace(/[^\d]/g, '');
+        state.custom.baseValueUsd = cleanBase ? Number(cleanBase) : 1000;
         state.custom.text = document.getElementById('cText').value;
         docTitle.textContent = state.custom.title;
         const det = detectJurisdictionFromContractText(state.custom.text, state.custom.counterparty);
@@ -519,6 +536,17 @@ function renderRightActions() {
     const open = expPop.hidden;
     expPop.hidden = !open;
     expBtn.setAttribute('aria-expanded', String(open));
+    if (open) {
+      const rect = expBtn.getBoundingClientRect();
+      const popW = Math.max(expPop.offsetWidth || 210, 210);
+      const popH = expPop.offsetHeight || 120;
+      const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.right - popW));
+      const top = rect.bottom + 6 + popH > window.innerHeight - 12
+        ? Math.max(12, rect.top - popH - 6)
+        : rect.bottom + 6;
+      expPop.style.left = `${Math.round(left)}px`;
+      expPop.style.top = `${Math.round(top)}px`;
+    }
   });
   document.getElementById('printAddendumBtn')?.addEventListener('click', () => {
     if (expPop) expPop.hidden = true;
@@ -574,6 +602,298 @@ function printPaperAddendum() {
 
 function renderRightPane() {
   renderRightActions();
+  if (state.rightTab === 't3vault') {
+    const tv = state.t3Vault;
+    const res = tv.result;
+    const activePreset = state.selectedId === 'custom' ? null : getContractById(state.selectedId);
+    const activeTitle = state.audit?.title || activePreset?.title || state.custom.title;
+    const activeBaseUsd = Number(state.audit?.baseValueUsd || activePreset?.baseValueUsd || state.custom.baseValueUsd || 1450);
+    const suggestedIncomeUsd =
+      state.selectedId === 'freelance-dev'
+        ? 3250
+        : state.selectedId === 'saas-membership'
+        ? 2500
+        : Math.max(1500, Math.min(3800, Math.round((activeBaseUsd * 2.5) / 50) * 50));
+    const syncKey = `${state.selectedId}:${activeBaseUsd}`;
+    if (tv.lastSyncedKey !== syncKey) {
+      tv.minIncomeUsd = suggestedIncomeUsd;
+      tv.lastSyncedKey = syncKey;
+    }
+
+    const RULE_LABELS = {
+      min_age: 'Age requirement',
+      residency_in: 'Residency region',
+      nationality_in: 'Nationality',
+      kyc_verified: 'KYC verified',
+      id_not_expired: 'ID not expired',
+      employed: 'Employment active',
+      min_monthly_income_cents: 'Monthly net income',
+      min_balance_cents: 'Account balance',
+      account_open_min_months: 'Account tenure'
+    };
+
+    const answersEntries = res?.answers ? Object.entries(res.answers) : [];
+    const resultsHtml = tv.error
+      ? `<div class="t3-status-card is-error" role="alert"><strong>Enclave check failed:</strong> ${escapeHtml(tv.error)}</div>`
+      : res
+      ? `
+        <div class="t3-status-card ${res.allPassed ? 'is-pass' : 'is-fail'}" aria-live="polite">
+          <div class="t3-status-head">
+            <strong>${res.allPassed ? 'All enclave checks passed' : 'One or more checks failed'}</strong>
+            <span class="t3-meta-pill">${escapeHtml(String(res.latencyMs))} ms · live T3N TEE</span>
+          </div>
+          <p class="t3-sub-note">Only yes/no booleans left the enclave. Raw income, birth date, ID number, and balance stayed sealed.</p>
+          <div class="t3-answer-grid">
+            ${answersEntries
+              .map(
+                ([k, ok]) => `
+              <div class="t3-answer-chip ${ok ? 'is-pass' : 'is-fail'}">
+                <span>${escapeHtml(RULE_LABELS[k] || k)}</span>
+                <strong>${ok ? 'PASS' : 'FAIL'}</strong>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+          <div class="t3-actions" style="margin-bottom:10px;">
+            ${
+              res.allPassed
+                ? `<button type="button" class="mini-btn" id="attachT3EmailBtn" style="border-color:var(--success-border);color:var(--success);">
+                    ${tv.attachToEmail ? 'Attached to Negotiation Email (View)' : 'Attach Proof to Negotiation Email'}
+                  </button>`
+                : ''
+            }
+            <button type="button" class="mini-btn" id="copyT3ProofBtn">Copy Judge Proof JSON</button>
+          </div>
+          <div class="t3-proof-box">
+            <div><span>Contract</span><code>${escapeHtml(res.contractId)} (v${escapeHtml(res.contractVersion)})</code></div>
+            <div><span>Agent DID</span><code>${escapeHtml(res.agentDid)}</code></div>
+            <div><span>Org DID</span><code>${escapeHtml(res.orgDid)}</code></div>
+            <div><span>Subject DID</span><code>${escapeHtml(res.piiDid)}</code></div>
+          </div>
+        </div>
+      `
+      : `
+        <div class="t3-empty-card">
+          <p>Run a live Terminal 3 testnet enclave check against a fictional sample profile for <strong>${escapeHtml(activeTitle)}</strong> — only yes/no rule booleans leave the enclave.</p>
+        </div>
+      `;
+
+    rightBody.innerHTML = `
+      <div class="t3-vault-panel">
+        <div class="t3-vault-head">
+          <span class="eyebrow">TERMINAL 3 (T3N) · ZERO-PII PRE-QUALIFICATION</span>
+          <h2 class="t3-vault-title">Private Eligibility Vault</h2>
+          <p class="t3-vault-desc">Testnet demo: ClauseGuard's funded T3N agent checks eligibility rules against a sealed fictional profile inside a TEE enclave and returns yes/no booleans only — never upload real private documents.</p>
+        </div>
+
+        <form id="t3CheckForm" class="t3-form" novalidate>
+          <div class="t3-status-head" style="margin-bottom:2px;">
+            <span class="t3-meta-pill">Auto-synced to: ${escapeHtml(activeTitle)}${state.jurisdiction ? ` · ${escapeHtml(jurisdictionSelect?.options?.[jurisdictionSelect.selectedIndex]?.text || state.jurisdiction)}` : ''}</span>
+            <button type="button" class="mini-btn" id="syncT3FromContractBtn">Re-sync ($${escapeHtml(String(suggestedIncomeUsd))}/mo)</button>
+          </div>
+          <div class="t3-rule-grid">
+            <label class="t3-field" for="t3IncomeInput">
+              <span>Min monthly net income (USD/GBP)</span>
+              <input id="t3IncomeInput" type="number" min="0" max="1000000" step="100" value="${escapeHtml(String(tv.minIncomeUsd))}" placeholder="3000" />
+            </label>
+            <label class="t3-field" for="t3AgeInput">
+              <span>Minimum age</span>
+              <input id="t3AgeInput" type="number" min="1" max="120" step="1" value="${escapeHtml(String(tv.minAge))}" placeholder="18" />
+            </label>
+            <label class="t3-field" for="t3MonthsInput">
+              <span>Min account tenure (months)</span>
+              <input id="t3MonthsInput" type="number" min="0" max="600" step="1" value="${escapeHtml(String(tv.minMonths))}" placeholder="12" />
+            </label>
+            <label class="t3-field" for="t3ResidencyInput">
+              <span>Allowed residency (ISO-2)</span>
+              <input id="t3ResidencyInput" type="text" value="${escapeHtml(tv.residency)}" placeholder="GB, IE" />
+            </label>
+          </div>
+
+          <div class="t3-toggles">
+            <label class="t3-check-label" for="t3KycCheck">
+              <input id="t3KycCheck" type="checkbox" ${tv.kycVerified ? 'checked' : ''} />
+              <span>Require KYC verified</span>
+            </label>
+            <label class="t3-check-label" for="t3IdCheck">
+              <input id="t3IdCheck" type="checkbox" ${tv.idNotExpired ? 'checked' : ''} />
+              <span>Require ID not expired</span>
+            </label>
+          </div>
+
+          <label class="t3-field t3-did-field" for="t3PiiDidInput">
+            <span>Subject DID (default: fictional demo vault, or your own granted did:t3n:...)</span>
+            <input id="t3PiiDidInput" type="text" value="${escapeHtml(tv.piiDid)}" spellcheck="false" autocomplete="off" />
+          </label>
+
+          <div class="t3-actions">
+            <button type="submit" class="primary-btn" id="runT3CheckBtn" ${tv.busy ? 'disabled' : ''}>
+              ${tv.busy ? 'Checking enclave...' : 'Run Enclave Check'}
+            </button>
+            <button type="button" class="mini-btn" id="testT3BoundaryBtn" ${tv.busy ? 'disabled' : ''}>Verify 403 Boundary</button>
+            <button type="button" class="mini-btn" id="resetT3DefaultsBtn" ${tv.busy ? 'disabled' : ''}>Reset sample rules</button>
+          </div>
+        </form>
+
+        ${
+          tv.boundaryResult
+            ? `<div class="t3-status-card ${tv.boundaryResult.boundaryEnforced ? 'is-pass' : 'is-fail'}" aria-live="polite">
+                <div class="t3-status-head">
+                  <strong>${tv.boundaryResult.boundaryEnforced ? 'Enclave boundary enforced (HTTP 403)' : 'Boundary check unexpected result'}</strong>
+                  <span class="t3-meta-pill">${escapeHtml(String(tv.boundaryResult.latencyMs || 0))} ms</span>
+                </div>
+                <p class="t3-sub-note" style="margin-bottom:0;">${escapeHtml(tv.boundaryResult.message || '')}</p>
+              </div>`
+            : ''
+        }
+
+        ${resultsHtml}
+      </div>
+    `;
+
+    const form = document.getElementById('t3CheckForm');
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (state.t3Vault.busy) return;
+      const parseIntClean = (id, fallback, min, max) => {
+        const raw = String(document.getElementById(id)?.value ?? '').replace(/[^\d]/g, '');
+        if (!raw) return fallback;
+        return Math.max(min, Math.min(max, Math.round(Number(raw))));
+      };
+      const incomeVal = parseIntClean('t3IncomeInput', 0, 0, 1000000);
+      const ageVal = parseIntClean('t3AgeInput', 18, 1, 120);
+      const monthsVal = parseIntClean('t3MonthsInput', 0, 0, 600);
+      const residencyRaw = String(document.getElementById('t3ResidencyInput')?.value || '').trim();
+      const residencyList = residencyRaw
+        .split(/[,\s]+/)
+        .map((c) => c.trim().toUpperCase())
+        .filter((c) => /^[A-Z]{2}$/.test(c));
+      const kycVal = Boolean(document.getElementById('t3KycCheck')?.checked);
+      const idVal = Boolean(document.getElementById('t3IdCheck')?.checked);
+      const piiDidVal = String(document.getElementById('t3PiiDidInput')?.value || '').trim();
+
+      Object.assign(state.t3Vault, {
+        busy: true,
+        error: '',
+        minIncomeUsd: incomeVal,
+        minAge: ageVal,
+        minMonths: monthsVal,
+        residency: residencyRaw,
+        kycVerified: kycVal,
+        idNotExpired: idVal,
+        piiDid: piiDidVal
+      });
+      renderRightPane();
+
+      const rules = {
+        min_age: ageVal,
+        min_monthly_income_cents: incomeVal * 100,
+        account_open_min_months: monthsVal
+      };
+      if (residencyList.length > 0) rules.residency_in = residencyList;
+      if (kycVal) rules.kyc_verified = true;
+      if (idVal) rules.id_not_expired = true;
+
+      try {
+        const resp = await fetch('/api/t3-check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ piiDid: piiDidVal, rules })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) {
+          state.t3Vault.error = data.error || `Enclave request failed (HTTP ${resp.status}).`;
+          state.t3Vault.result = null;
+        } else {
+          state.t3Vault.result = data;
+          state.t3Vault.error = '';
+          if (data.allPassed) state.t3Vault.attachToEmail = true;
+          showToast(data.allPassed ? 'T3N enclave check passed — Zero-PII proof auto-attached to Email!' : 'T3N enclave check completed with failed rules.');
+        }
+      } catch (err) {
+        state.t3Vault.error = err?.message || 'Network error calling /api/t3-check.';
+        state.t3Vault.result = null;
+      } finally {
+        state.t3Vault.busy = false;
+        renderRightPane();
+      }
+    });
+
+    document.getElementById('syncT3FromContractBtn')?.addEventListener('click', () => {
+      state.t3Vault.minIncomeUsd = suggestedIncomeUsd;
+      renderRightPane();
+      showToast(`Synced income threshold ($${suggestedIncomeUsd}/mo) from active contract`);
+    });
+
+    document.getElementById('attachT3EmailBtn')?.addEventListener('click', () => {
+      state.t3Vault.attachToEmail = true;
+      if (state.audit) {
+        state.rightTab = 'negotiate';
+        document.querySelectorAll('#rightTabs .tab').forEach((t) => {
+          const isTarget = t.dataset.tab === 'negotiate';
+          t.classList.toggle('active', isTarget);
+          t.setAttribute('aria-selected', String(isTarget));
+        });
+        renderRightPane();
+        showToast('Attached Terminal 3 Zero-PII proof to your Negotiation Email');
+      } else {
+        renderRightPane();
+        showToast('T3 proof saved — run X-Ray to see it in your Negotiation Email');
+      }
+    });
+
+    document.getElementById('copyT3ProofBtn')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(state.t3Vault.result, null, 2));
+        showToast('Copied live T3N enclave proof JSON');
+      } catch {
+        showToast('Could not access clipboard');
+      }
+    });
+
+    document.getElementById('testT3BoundaryBtn')?.addEventListener('click', async () => {
+      if (state.t3Vault.busy) return;
+      const piiDidVal = String(document.getElementById('t3PiiDidInput')?.value || state.t3Vault.piiDid).trim();
+      state.t3Vault.busy = true;
+      state.t3Vault.error = '';
+      renderRightPane();
+      try {
+        const resp = await fetch('/api/t3-check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'boundary-test', piiDid: piiDidVal })
+        });
+        const data = await resp.json().catch(() => ({}));
+        state.t3Vault.boundaryResult = data;
+        showToast(data.boundaryEnforced ? 'Enclave blocked unauthorized store (HTTP 403)!' : 'Boundary test failed');
+      } catch (err) {
+        state.t3Vault.error = err?.message || 'Boundary test network error.';
+      } finally {
+        state.t3Vault.busy = false;
+        renderRightPane();
+      }
+    });
+
+    document.getElementById('resetT3DefaultsBtn')?.addEventListener('click', () => {
+      Object.assign(state.t3Vault, {
+        piiDid: 'did:t3n:88a83e3af049b94cda76bf11a7d8631535d11361',
+        minIncomeUsd: 3000,
+        minAge: 18,
+        minMonths: 12,
+        residency: 'GB, IE',
+        kycVerified: true,
+        idNotExpired: true,
+        attachToEmail: false,
+        boundaryResult: null,
+        error: '',
+        result: null
+      });
+      renderRightPane();
+    });
+    return;
+  }
+
   if (state.rightTab === 'compare') {
     const preset = state.selectedId === 'custom' ? null : getContractById(state.selectedId);
     const v1Text = state.selectedId === 'custom' ? state.custom.text : preset?.text || '';
@@ -721,6 +1041,12 @@ function renderRightPane() {
           }</span>
         </div>
         <p>${escapeHtml(state.audit.plainEnglishVerdict)}</p>
+        <div class="verdict-t3-row">
+          <button type="button" class="mini-btn verdict-t3-btn" id="openT3FromVerdictBtn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span>Try the T3 eligibility check (testnet demo)</span>
+          </button>
+        </div>
       </div>
       ${state.audit.findings
         .map((f) => {
@@ -752,6 +1078,9 @@ function renderRightPane() {
         })
         .join('')}
     `;
+    rightBody.querySelector('#openT3FromVerdictBtn')?.addEventListener('click', () => {
+      setTab('t3vault');
+    });
     return;
   }
 
@@ -767,17 +1096,23 @@ function renderRightPane() {
         </div>
         <div class="sim-row">
           <div class="sim-row-head">
-            <label for="simLate">Late Payment Days (Bank / Payroll Delay)</label>
-            <span class="sim-val" id="simLateVal">${state.simParams.lateDays} days</span>
+            <label for="simLateNum">Late Payment Days (Bank / Payroll Delay)</label>
+            <span class="sim-num-wrap">
+              <input type="number" min="0" max="365" step="1" class="sim-num-input" id="simLateNum" aria-label="Late payment days" value="${state.simParams.lateDays}" />
+              <span class="sim-unit">days</span>
+            </span>
           </div>
-          <input type="range" id="simLate" min="0" max="15" step="1" value="${state.simParams.lateDays}" />
+          <input type="range" id="simLate" min="0" max="15" step="1" value="${Math.min(15, state.simParams.lateDays)}" />
         </div>
         <div class="sim-row">
           <div class="sim-row-head">
-            <label for="simExit">Early Exit / Dispute Months</label>
-            <span class="sim-val" id="simExitVal">${state.simParams.earlyExitMonths} mo</span>
+            <label for="simExitNum">Early Exit / Dispute Months</label>
+            <span class="sim-num-wrap">
+              <input type="number" min="0" max="60" step="1" class="sim-num-input" id="simExitNum" aria-label="Early exit months" value="${state.simParams.earlyExitMonths}" />
+              <span class="sim-unit">mo</span>
+            </span>
           </div>
-          <input type="range" id="simExit" min="0" max="6" step="1" value="${state.simParams.earlyExitMonths}" />
+          <input type="range" id="simExit" min="0" max="6" step="1" value="${Math.min(6, state.simParams.earlyExitMonths)}" />
         </div>
       </div>
 
@@ -802,14 +1137,18 @@ function renderRightPane() {
       </div>
     `;
 
-    const updateSimLive = () => {
+    const updateSimLive = (skipInputSync = '') => {
       const liveExp = getLiveExposure();
       if (!liveExp) return;
       renderScorecard();
-      const lateVal = document.getElementById('simLateVal');
-      const exitVal = document.getElementById('simExitVal');
-      if (lateVal) lateVal.textContent = `${state.simParams.lateDays} days`;
-      if (exitVal) exitVal.textContent = `${state.simParams.earlyExitMonths} mo`;
+      const lateNum = document.getElementById('simLateNum');
+      const exitNum = document.getElementById('simExitNum');
+      const lateRange = document.getElementById('simLate');
+      const exitRange = document.getElementById('simExit');
+      if (lateNum && skipInputSync !== 'late') lateNum.value = String(state.simParams.lateDays);
+      if (exitNum && skipInputSync !== 'exit') exitNum.value = String(state.simParams.earlyExitMonths);
+      if (lateRange) lateRange.value = String(Math.min(15, state.simParams.lateDays));
+      if (exitRange) exitRange.value = String(Math.min(6, state.simParams.earlyExitMonths));
       const barList = document.getElementById('simBarList');
       if (barList) {
         const liveMax = Math.max(1, ...liveExp.itemized.map((x) => x.exposureUsd));
@@ -841,9 +1180,19 @@ function renderRightPane() {
       state.simParams.lateDays = Number(e.target.value);
       updateSimLive();
     });
+    document.getElementById('simLateNum')?.addEventListener('input', (e) => {
+      const digits = String(e.target.value || '').replace(/[^\d]/g, '');
+      state.simParams.lateDays = digits ? Math.max(0, Math.min(365, Number(digits))) : 0;
+      updateSimLive('late');
+    });
     document.getElementById('simExit')?.addEventListener('input', (e) => {
       state.simParams.earlyExitMonths = Number(e.target.value);
       updateSimLive();
+    });
+    document.getElementById('simExitNum')?.addEventListener('input', (e) => {
+      const digits = String(e.target.value || '').replace(/[^\d]/g, '');
+      state.simParams.earlyExitMonths = digits ? Math.max(0, Math.min(60, Number(digits))) : 0;
+      updateSimLive('exit');
     });
     return;
   }
@@ -956,16 +1305,25 @@ function renderRightPane() {
 
   if (state.rightTab === 'negotiate') {
     const neg = state.audit.negotiation;
-    const mailtoHref = `mailto:?subject=${encodeURIComponent(neg.subject || '')}&body=${encodeURIComponent(neg.body || '')}`;
+    const t3Res = state.t3Vault.result;
+    const hasT3Proof = Boolean(t3Res && t3Res.allPassed && state.t3Vault.attachToEmail);
+    const t3ProofBlock = hasT3Proof
+      ? `\n\n---\nTerminal 3 Testnet Demo — Sample Enclave Check Summary\n- Status: ALL SAMPLE RULES PASSED (fictional demo vault — no raw values returned)\n- Rules checked: ${Object.keys(t3Res.answers || {}).join(', ')}\n- Enclave Contract: ${t3Res.contractId} (v${t3Res.contractVersion})\n- Agent DID: ${t3Res.agentDid}\n- Subject DID: ${t3Res.piiDid}\n- Checked at: ${t3Res.checkedAt}`
+      : '';
+    const fullEmailBody = `${neg.body || ''}${t3ProofBlock}`;
+    const mailtoHref = `mailto:?subject=${encodeURIComponent(neg.subject || '')}&body=${encodeURIComponent(fullEmailBody)}`;
     rightBody.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
         <span class="eyebrow">READY-TO-SEND COUNTER-NEGOTIATION EMAIL</span>
-        <div style="display:flex;gap:6px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="mini-btn" id="jumpT3ProofBtn" style="${hasT3Proof ? 'border-color:var(--success-border);color:var(--success);' : ''}">
+            ${hasT3Proof ? 'T3 Zero-PII Proof Attached' : '+ Attach T3 Zero-PII Proof'}
+          </button>
           <a class="mini-btn" href="${mailtoHref}" style="text-decoration:none;">Open in Mail App</a>
           <button type="button" class="mini-btn" id="copyEmailBtn">Copy Email</button>
         </div>
       </div>
-      <div class="email-box">Subject: ${escapeHtml(neg.subject)}\n\n${escapeHtml(neg.body)}</div>
+      <div class="email-box">Subject: ${escapeHtml(neg.subject)}\n\n${escapeHtml(fullEmailBody)}</div>
 
       <span class="eyebrow" style="margin-bottom:8px;">PREDICTED COUNTERPARTY PUSHBACK &amp; YOUR REPLIES</span>
       ${(neg.pushbackCounters || [])
@@ -980,9 +1338,19 @@ function renderRightPane() {
         .join('')}
     `;
 
+    document.getElementById('jumpT3ProofBtn')?.addEventListener('click', () => {
+      state.rightTab = 't3vault';
+      document.querySelectorAll('#rightTabs .tab').forEach((t) => {
+        const isTarget = t.dataset.tab === 't3vault';
+        t.classList.toggle('active', isTarget);
+        t.setAttribute('aria-selected', String(isTarget));
+      });
+      renderRightPane();
+    });
+
     document.getElementById('copyEmailBtn')?.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(`Subject: ${neg.subject}\n\n${neg.body}`);
+        await navigator.clipboard.writeText(`Subject: ${neg.subject}\n\n${fullEmailBody}`);
         showToast('Copied negotiation email to clipboard');
       } catch {
         showToast('Use Download .md Packet to save');
@@ -1053,7 +1421,7 @@ async function sendSparringMove(userMessage) {
 // --- API Audit Call ---
 async function runAudit(extraPayload = null, options = {}) {
   if (state.loading) return;
-  if (!state.jurisdiction && !options?.silent) {
+  if (!state.jurisdiction && !options?.silent && !options?.allowUnsetJurisdiction) {
     showToast('Pick your country/law first (or choose Global Standard)');
     jurisdictionSelect?.focus();
     return;
@@ -1108,12 +1476,14 @@ async function runAudit(extraPayload = null, options = {}) {
     if (!res.ok || !data.ok) {
       throw new Error(data.error || `Audit failed (HTTP ${res.status})`);
     }
-    if (!silent) {
-      const elapsed = performance.now() - hudStarted;
-      if (elapsed < 650) await new Promise((r) => setTimeout(r, 650 - elapsed));
-    }
     state.audit = data;
     state.acceptedIds.clear();
+    prefetchDespinaForCurrentAudit();
+    if (!silent) {
+      const minHudMs = options?.minHudMs ?? 650;
+      const elapsed = performance.now() - hudStarted;
+      if (elapsed < minHudMs) await new Promise((r) => setTimeout(r, minHudMs - elapsed));
+    }
     state.selectedClauseId = data.findings[0]?.clauseId || null;
     state.sparring = {
       leverage: 35,
@@ -1746,6 +2116,27 @@ jurisdictionSelect?.addEventListener('change', () => {
   }
   renderPolicyStrip('ACTIVE POLICY');
   renderDocumentPane();
+  const JUR_TO_ISO2 = {
+    global: 'GB, IE',
+    'us-ca': 'US',
+    'us-ny': 'US',
+    'us-tx': 'US',
+    uk: 'GB',
+    eu: 'DE, FR, IE, NL',
+    'ng-lagos': 'NG',
+    ca: 'CA',
+    in: 'IN',
+    au: 'AU',
+    za: 'ZA',
+    ke: 'KE',
+    gh: 'GH',
+    ae: 'AE',
+    sg: 'SG'
+  };
+  if (JUR_TO_ISO2[state.jurisdiction]) {
+    state.t3Vault.residency = JUR_TO_ISO2[state.jurisdiction];
+  }
+  if (state.rightTab === 't3vault') renderRightPane();
   if (state.audit) {
     showToast(`Re-auditing under ${jurisdictionSelect.options[jurisdictionSelect.selectedIndex].text}...`);
     runAudit();
@@ -1827,6 +2218,59 @@ function stopSpeaking() {
   if (speakBtnText) speakBtnText.textContent = 'Despina';
 }
 
+function buildDespinaSpeechText() {
+  if (!state.audit) return '';
+  const exp = getLiveExposure();
+  const cur = getActiveCurrency();
+  const CURRENCY_WORDS = { USD: 'dollars', GBP: 'pounds', EUR: 'euros', NGN: 'naira', CAD: 'Canadian dollars', AUD: 'Australian dollars', INR: 'rupees', ZAR: 'rand', KES: 'shillings', GHS: 'cedis', AED: 'dirhams', SGD: 'Singapore dollars' };
+  const curWord = CURRENCY_WORDS[cur.code] || cur.code;
+  const amountSpoken = `${Number(exp.currentExposureUsd || 0).toLocaleString('en-US')} ${curWord}`;
+  const cleanTitle = String(state.audit.title || 'this contract')
+    .replace(/\([^)]*\)/g, '')
+    .replace(/\s*[—–-]\s*/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return exp.needsManualReview
+    ? `Hey, so... I just checked ${cleanTitle}. Good news, nothing tripped our standard trap rules. Still, take a quick human look through it, before you sign.`
+    : exp.currentExposureUsd > 0
+    ? `Hey, so... I just ran an X-Ray on ${cleanTitle}. Honestly? Hold off before you sign this. We caught ${exp.totalFindings} risky clauses, and together, they could cost you around ${amountSpoken}. That puts the fairness score at ${exp.fairnessScore} out of 100. Check the redlines first... and you can also try the Terminal 3 testnet eligibility check without sharing private papers.`.slice(0, 420)
+    : `Nice... you've got fair redlines lined up for ${cleanTitle}. Just keep in mind, those changes aren't final until both sides actually sign the addendum.`;
+}
+
+const speakInFlightPromises = new Map();
+
+function fetchDespinaAudioBytes(speechText, signal) {
+  const cached = speakBufferCache.get(speechText);
+  if (cached) return Promise.resolve(cached);
+  const existing = speakInFlightPromises.get(speechText);
+  if (existing) return existing;
+
+  const p = fetch('/api/speak', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal,
+    body: JSON.stringify({ text: speechText, voice: 'Despina' })
+  })
+    .then(async (res) => {
+      if (!res.ok) throw new Error(`Despina TTS HTTP ${res.status}`);
+      const buf = await res.arrayBuffer();
+      if (buf && buf.byteLength > 1000) speakBufferCache.set(speechText, buf);
+      return buf;
+    })
+    .finally(() => {
+      speakInFlightPromises.delete(speechText);
+    });
+
+  speakInFlightPromises.set(speechText, p);
+  return p;
+}
+
+function prefetchDespinaForCurrentAudit() {
+  const speechText = buildDespinaSpeechText();
+  if (!speechText || speakBufferCache.has(speechText) || speakInFlightPromises.has(speechText)) return;
+  fetchDespinaAudioBytes(speechText).catch(() => {});
+}
+
 function speakWithBrowserFallback(speechText) {
   if (!('speechSynthesis' in window)) {
     stopSpeaking();
@@ -1834,7 +2278,12 @@ function speakWithBrowserFallback(speechText) {
     return;
   }
   const utt = new SpeechSynthesisUtterance(speechText.replace(/\.\.\./g, ', '));
-  utt.rate = 1.15;
+  utt.rate = 0.96;
+  const voices = window.speechSynthesis.getVoices?.() || [];
+  const preferredFemale =
+    voices.find((v) => /aria|jenny|zira|samantha|victoria|susan|hazel|female/i.test(v.name) && /^en/i.test(v.lang)) ||
+    voices.find((v) => /google us english|google uk english female/i.test(v.name));
+  if (preferredFemale) utt.voice = preferredFemale;
   utt.onend = () => stopSpeaking();
   utt.onerror = () => stopSpeaking();
   speaking = true;
@@ -1858,30 +2307,19 @@ speakBtn?.addEventListener('click', async () => {
   // NEVER block playback after the async /api/speak fetch completes!
   const audioCtx = getUnlockedAudioContext();
 
-  const exp = getLiveExposure();
-  const verdictShort = String(state.audit.plainEnglishVerdict || '')
-    .split(/(?<=[.!?])\s+/)
-    .slice(0, 1)
-    .join(' ')
-    .trim();
-  const cur = getActiveCurrency();
-  const amountSpoken = `${Number(exp.currentExposureUsd || 0).toLocaleString('en-US')} ${cur.code}`;
-  const speechText = exp.needsManualReview
-    ? `ClauseGuard checked ${state.audit.title}. ... No automated rules matched, which does not mean it is risk-free. Manual review is still needed before signing.`
-    : exp.currentExposureUsd > 0
-    ? `Here's your ClauseGuard summary for ${state.audit.title}. ... Fairness score is ${exp.fairnessScore} out of 100. We flagged ${exp.totalFindings} potential traps, with an estimated exposure of ${amountSpoken}. ... ${verdictShort}`.slice(0, 340)
-    : `Proposed changes selected for ${state.audit.title}. ... Remember these changes are not yet agreed until both parties sign the addendum.`;
+  const speechText = buildDespinaSpeechText();
+  if (!speechText) return;
 
-  // Always use live Despina TTS so currency, country, and honest wording match the screen
+  // Always use real Gemini Despina female neural voice (prefetched in background after audit)
   const prebakedKey = null;
 
   speaking = true;
 
-  // Ultra-fast path (<20ms): play preloaded MP3 directly via HTML5 Audio inside the click gesture!
+  // Ultra-fast path (<20ms): play preloaded natural Despina clip directly inside the click gesture
   if (prebakedKey) {
     const srcUrl = prebakedBlobUrls.get(prebakedKey) || `/assets/audio/despina-${prebakedKey}.mp3`;
     const audio = new Audio(srcUrl);
-    audio.playbackRate = 1.3;
+    audio.playbackRate = 1.0;
     currentHtmlAudio = audio;
     audio.onended = () => {
       if (currentHtmlAudio === audio) stopSpeaking();
@@ -1901,23 +2339,16 @@ speakBtn?.addEventListener('click', async () => {
 
   if (speakBtnText) speakBtnText.textContent = 'Despina...';
 
+  let fetchTimer = null;
   try {
     let audioBytes = speakBufferCache.get(speechText);
     if (!audioBytes) {
       speakAbort = new AbortController();
-      const res = await fetch('/api/speak', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: speakAbort.signal,
-        body: JSON.stringify({ text: speechText, voice: 'Despina' })
-      });
+      fetchTimer = setTimeout(() => speakAbort?.abort(), 10000);
+      audioBytes = await fetchDespinaAudioBytes(speechText, speakAbort.signal);
+      clearTimeout(fetchTimer);
+      fetchTimer = null;
       speakAbort = null;
-
-      if (!res.ok) {
-        throw new Error(`Despina TTS HTTP ${res.status}`);
-      }
-      audioBytes = await res.arrayBuffer();
-      speakBufferCache.set(speechText, audioBytes);
     }
 
     if (!speaking) return; // User cancelled while loading
@@ -1928,7 +2359,7 @@ speakBtn?.addEventListener('click', async () => {
       if (!speaking) return;
       const source = audioCtx.createBufferSource();
       source.buffer = audioBuffer;
-      source.playbackRate.value = 1.22;
+      source.playbackRate.value = 1.0;
       source.connect(audioCtx.destination);
       source.onended = () => {
         if (currentSpeakSource === source) stopSpeaking();
@@ -1940,7 +2371,7 @@ speakBtn?.addEventListener('click', async () => {
     } else {
       const blobUrl = URL.createObjectURL(new Blob([audioBytes], { type: 'audio/wav' }));
       const audio = new Audio(blobUrl);
-      audio.playbackRate = 1.22;
+      audio.playbackRate = 1.0;
       currentHtmlAudio = audio;
       audio.onended = () => {
         URL.revokeObjectURL(blobUrl);
@@ -1951,7 +2382,8 @@ speakBtn?.addEventListener('click', async () => {
       await audio.play();
     }
   } catch (err) {
-    if (err?.name === 'AbortError') return;
+    if (fetchTimer) clearTimeout(fetchTimer);
+    if (err?.name === 'AbortError' && !speaking) return;
     speakWithBrowserFallback(speechText);
   }
 });
@@ -2217,16 +2649,16 @@ async function init() {
   renderScorecard();
   renderDocumentPane();
   renderRightPane();
-  await autoDetectJurisdiction();
   preloadDespinaClips();
-  await loadEvalResults();
+  autoDetectJurisdiction();
+  loadEvalResults();
 
   if (params.get('tour') === '1') {
     await runAutopilotTour();
   } else if (state.selectedId !== 'custom') {
-    await runAudit(null, { silent: true });
+    await runAudit({ contractId: state.selectedId, demoMode: true }, { allowUnsetJurisdiction: true, minHudMs: 1500 });
     const tab = params.get('tab');
-    if (tab && ['traps', 'simulator', 'sparring', 'negotiate', 'compare'].includes(tab)) setTab(tab);
+    if (tab && ['traps', 'simulator', 'sparring', 'negotiate', 'compare', 't3vault'].includes(tab)) setTab(tab);
     if (params.get('accept') === '3' && state.audit) {
       state.audit.findings.slice(0, 3).forEach((f) => state.acceptedIds.add(f.id));
       renderScorecard();
@@ -2240,5 +2672,10 @@ async function init() {
     inspectorDrawer.classList.add('open');
   }
 }
+
+document.getElementById('t3BadgeBtn')?.addEventListener('click', () => {
+  setTab('t3vault');
+  document.getElementById('rightTabs')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
 
 init();

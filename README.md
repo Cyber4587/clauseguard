@@ -25,7 +25,7 @@ Measured live against **`gemini-3.1-flash-lite`** across **6 fixture contracts (
 | **Clause Citation Grounding** | **100%** |
 | **Mean Deterministic Rules Latency** | **1.33 ms** |
 | **Mean End-to-End Live Hybrid Latency** | **2.58 s** (6/6 live Gemini runs) |
-| **Automated Unit Tests (`npm test`)** | **21 / 21 PASS** |
+| **Automated Unit Tests (`npm test`)** | **24 / 24 PASS** |
 
 | Contract | Category | Fixture Recall | Est. Baseline Exposure | Citation Grounding | Live Latency |
 |---|---|---:|---:|---:|---:|
@@ -62,3 +62,16 @@ npm run build
 ## Disclaimer & License
 
 ClauseGuard is an educational software tool, not legal advice. MIT © 2026 Bill Collins
+
+---
+
+## Terminal 3 (T3N) Confidential Agent Integration
+
+ClauseGuard integrates the **Terminal 3 Agent Developer Kit (`@terminal3/t3n-sdk`)** on T3N testnet to demonstrate confidential eligibility checks (income, valid ID, residency, age, account tenure) inside a **T3N Trusted Execution Environment (TEE)** — returning yes/no booleans only against a fictional sample vault without exposing raw personal values to the browser or LLM APIs.
+
+- **Tenant DID:** `did:t3n:88a83e3af049b94cda76bf11a7d8631535d11361`
+- **Organisation DID:** `did:t3n:149f75c14ae0ba50365d79563096aa4e836d3383`
+- **Agent DID:** `did:t3n:421a4368a19324961e1a84eb0e89c93b9060cbd1` (org-owned, self-funded, delegated `check`-only)
+- **TEE Contract:** `z:88a83e3af049b94cda76bf11a7d8631535d11361:vault` (`CONTRACT_ID=1401`, version `0.1.0`, Rust→`wasm32-wasip2`, 11/11 Rust unit tests passing)
+- **Serverless Route:** `GET / POST /api/t3-check` (stateless `invoke()`, rate-limited, supports live `check` + live unauthorized `store` **HTTP 403 boundary proof**)
+- **UI Flow:** Open the **`T3 Vault`** tab → click **`Sync`** to derive thresholds from the active contract → click **`Run Enclave Check`** (yes/no booleans only, zero raw PII) → click **`Verify 403 Boundary`** to confirm scoped delegation → click **`Attach Proof to Negotiation Email`**.

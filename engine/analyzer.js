@@ -196,7 +196,8 @@ ${JSON.stringify(det.findings.map((f) => ({ clauseId: f.clauseId, ruleId: f.rule
 Contract Clauses:
 ${numberedClauses}`,
         responseSchema: AUDIT_SCHEMA,
-        timeoutMs: 9500
+        timeoutMs: 5000,
+        maxOutputTokens: 900
       });
 
   let synthesis;

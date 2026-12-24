@@ -37,7 +37,7 @@ Hiring a lawyer is expensive, and pasting contracts into a generic chat box retu
 
 ## Verified Results (`npm test` & `npm run eval`)
 
-- **Automated Unit Tests (`npm test`):** **21 / 21 PASS** (covering negation handling, manual-review guard, per-country citations, CA AB 12 deposit cap + exceptions, redline consistency, estimate formulas, mobile layout, rate limiting, and redirect SSRF checks).
+- **Automated Unit Tests (`npm test`):** **24 / 24 PASS** (covering negation handling, manual-review guard, per-country citations, CA AB 12 deposit cap + exceptions, redline consistency, estimate formulas, mobile layout, rate limiting, redirect SSRF checks, and Terminal 3 `/api/t3-check` validation).
 - **6-Contract Live Benchmark (`npm run eval`, `gemini-3.1-flash-lite`):** **22 / 22** fixture traps matched (`100%` recall on the 6 benchmark fixtures), **100%** clause citation grounding, **1.33 ms** mean deterministic latency, **2.58 s** mean live hybrid latency.
 
 ## What's next for ClauseGuard

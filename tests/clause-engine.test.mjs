@@ -16,6 +16,7 @@ import { validatePublicTermsUrl, fetchWithRedirectValidation } from '../api/fetc
 import { checkRateLimit, resetRateLimitsForTests } from '../api/_rate-limit.js';
 import { pcmToWav } from '../api/speak.js';
 import { resolveJurisdictionFromGeo } from '../api/geo.js';
+import t3CheckHandler, { sanitizeRules } from '../api/t3-check.js';
 
 test('splitIntoClauses extracts numbered clauses cleanly for all 6 contracts', () => {
   for (const c of CONTRACTS) {
@@ -273,10 +274,10 @@ test('11. README and SUBMISSION_KIT match real eval results and honest safety cl
   const evalJson = JSON.parse(fs.readFileSync(new URL('../eval/results.json', import.meta.url), 'utf8'));
 
   assert.match(readme, new RegExp(`${evalJson.summary.totalMatchedTraps}\\s*/\\s*${evalJson.summary.totalExpectedTraps}`));
-  assert.match(readme, /21 \/ 21 PASS/);
+  assert.match(readme, /24 \/ 24 PASS/);
   assert.match(readme, /Proposed changes: not yet agreed/i);
   assert.match(readme, /Not Legal Advice/i);
-  assert.match(kit, /21 \/ 21 PASS/);
+  assert.match(kit, /24 \/ 24 PASS/);
   assert.match(kit, /Proposed changes: not yet agreed/i);
   assert.doesNotMatch(kit, /Editorial Warm Paper/i);
 });
@@ -315,4 +316,53 @@ test('13. compareContractDrafts verifies fixed traps, remaining traps, and newly
   assert.ok(cmp.newTrapsSnuckIn.some((f) => f.ruleId === 'FORCED_ARBITRATION_CLASS_WAIVER'), 'Must catch newly snuck-in arbitration trap');
   assert.ok(cmp.newTrapsSnuckIn.some((f) => f.ruleId === 'PERPETUAL_DATA_RESALE'), 'Must catch newly snuck-in data resale trap');
   assert.ok(cmp.changedClausesCount >= 5);
+});
+
+test('14. T3N /api/t3-check sanitizes rules, returns public metadata on GET, and rejects invalid DIDs or empty rules', async () => {
+  const cleaned = sanitizeRules({
+    min_age: 18,
+    min_monthly_income_cents: 300000,
+    residency_in: ['gb', 'IE', 'invalid', 'GB'],
+    kyc_verified: true,
+    id_not_expired: false,
+    unknown_field: 'drop-me'
+  });
+  assert.deepEqual(cleaned, {
+    min_age: 18,
+    min_monthly_income_cents: 300000,
+    residency_in: ['GB', 'IE'],
+    kyc_verified: true
+  });
+
+  const runHandler = async (method, body) => {
+    const res = {
+      statusCode: 200,
+      headers: {},
+      body: '',
+      setHeader(k, v) { this.headers[k] = v; },
+      end(chunk) { this.body = chunk || ''; }
+    };
+    await t3CheckHandler({ method, headers: { 'x-forwarded-for': '198.51.100.7' }, body }, res);
+    return { statusCode: res.statusCode, json: res.body ? JSON.parse(res.body) : null };
+  };
+
+  const getRes = await runHandler('GET');
+  assert.equal(getRes.statusCode, 200);
+  assert.equal(getRes.json.ok, true);
+  assert.match(getRes.json.contractId, /^z:[a-f0-9]+:vault$/i);
+
+  const prevKey = process.env.T3N_AGENT_API_KEY;
+  process.env.T3N_AGENT_API_KEY = 't3n_key_test_dummy';
+  try {
+    const badDid = await runHandler('POST', { piiDid: 'not-a-did', rules: { min_age: 18 } });
+    assert.equal(badDid.statusCode, 400);
+    assert.equal(badDid.json.ok, false);
+
+    const emptyRules = await runHandler('POST', { rules: {} });
+    assert.equal(emptyRules.statusCode, 400);
+    assert.equal(emptyRules.json.ok, false);
+  } finally {
+    if (prevKey === undefined) delete process.env.T3N_AGENT_API_KEY;
+    else process.env.T3N_AGENT_API_KEY = prevKey;
+  }
 });
