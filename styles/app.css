@@ -2799,3 +2799,129 @@ html, body {
 .verdict-t3-btn:hover {
   background: rgba(16, 185, 129, 0.22);
 }
+
+/* --- Mobile Phone First Overhaul (0px overflow at 360px-430px portrait & 844x390 landscape) --- */
+@media (max-width: 640px) {
+  html,
+  body {
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+  .topbar {
+    height: auto;
+    min-height: 52px;
+    width: 100%;
+    max-width: 100vw;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .topbar-left {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .topbar-right {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .topbar-right .ghost-btn:not(.icon-only-btn) {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 6px 8px;
+    font-size: 12.5px;
+  }
+  .tools-menu-wrap {
+    flex-shrink: 0;
+  }
+  .workspace {
+    width: 100%;
+    max-width: 100vw;
+    box-sizing: border-box;
+    padding: 10px 12px 28px;
+    overflow-x: hidden;
+  }
+  .command-bar {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    gap: 8px;
+  }
+  .preset-strip {
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+  .preset-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .preset-chip {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .command-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    max-width: 100%;
+  }
+  #auditBtn {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .score-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    max-width: 100%;
+  }
+  .split-deck {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 100%;
+  }
+  .pane {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .pane-header {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .pane-body {
+    padding: 12px;
+  }
+  .clause-card,
+  .trap-card,
+  .verdict-box,
+  .t3-form,
+  .t3-status-card,
+  .t3-empty-card {
+    max-width: 100%;
+    min-width: 0;
+    word-break: break-word;
+  }
+  .verdict-t3-btn {
+    width: 100%;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.35;
+    padding: 8px 10px;
+  }
+}
